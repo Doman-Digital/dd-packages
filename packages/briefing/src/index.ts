@@ -30,6 +30,7 @@ export {
   searchSummary,
   lowDataSentence,
   visitsSummary,
+  dailyVisits,
   MIN_SPEED_RUNS,
   LOW_DATA,
 } from "./metrics";
@@ -49,6 +50,10 @@ export {
   JARGON_HINTS,
   ALLOWED_STATUS_LABELS,
   EVENTS,
+  WORD_CAPS,
+  CHANGE_LINE_WORDS,
+  wordCount,
+  overLength,
 } from "./lint";
 export type { LintFinding, LintRule } from "./lint";
 

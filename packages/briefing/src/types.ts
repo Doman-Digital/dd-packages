@@ -97,7 +97,11 @@ export type Search =
   | { state: "low-data"; title: string; sentence: string }
   | { state: "numbers"; clicks: number; impressions: number; topQueries: string[]; line: string; meaning: string };
 
-export type Visits = { sessions: number };
+/** One day of visits, from Google Analytics. `date` is YYYY-MM-DD. */
+export type DailyVisits = { date: string; sessions: number };
+
+/** `daily` is present when the box sent a day-by-day series; the email draws it as a chart. */
+export type Visits = { sessions: number; daily?: DailyVisits[] };
 
 export type TrackRecord = {
   startDate: string;
@@ -149,7 +153,8 @@ export type FlagCode =
   | "missing-client-line"
   | "unreviewed-line"
   | "excluded-query"
-  | "speed-runs";
+  | "speed-runs"
+  | "long-line";
 
 /** What the founder's preview shows next to the draft. */
 export type Flag = { code: FlagCode; message: string; refs?: string[] };
@@ -253,7 +258,11 @@ export type RawInput = {
     impressions: number;
     queries: { query: string; clicks?: number; impressions?: number }[];
   };
-  analytics?: { sessions: number | null };
+  analytics?: {
+    sessions: number | null;
+    /** Visits day by day across the period, for the chart. Days outside the period are dropped. */
+    daily?: DailyVisits[];
+  };
   ledger?: LedgerEntry[];
 };
 

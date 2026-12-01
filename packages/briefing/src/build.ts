@@ -11,7 +11,7 @@ import { classifyEntries, resolveRef, type ClassifiedEntry } from "./classify";
 import { dedupe, type Group } from "./dedupe";
 import { findDates, sameDate, mentionOf } from "./dates";
 import { sha256Hex } from "./hash";
-import { assertLintClean, BriefingLintError } from "./lint";
+import { assertLintClean, BriefingLintError, overLength } from "./lint";
 import { searchSummary, speedFromRuns, uptimeFromIncidents, visitsSummary } from "./metrics";
 import { maintenanceLine, rankChanges } from "./rank";
 import { computeStatus, launchView, preheader, statusLabel } from "./status";
@@ -102,7 +102,7 @@ export function buildBriefing(input: SparseRawInput, config: ClientConfig): Spar
   flags.push(...speedResult.flags);
   const searchResult = input.search ? searchSummary(input.search, { exclude: config.searchExclude, preLaunch: !!config.launch, clientName: config.name }) : { excluded: [], flags: [] };
   flags.push(...searchResult.flags);
-  const visitsResult = visitsSummary(input.analytics?.sessions, input.search?.clicks);
+  const visitsResult = visitsSummary(input.analytics?.sessions, input.search?.clicks, input.analytics?.daily, input.period);
   flags.push(...visitsResult.flags);
 
   // ---- launch
@@ -152,6 +152,10 @@ export function buildBriefing(input: SparseRawInput, config: ClientConfig): Spar
   briefing.sections = sectionOrder(briefing);
 
   assertLintClean(briefing, { allowedTerms: config.allowedTerms });
+  // Fewer words, more pictures: anything over its cap is flagged on the founder's preview (lint.ts WORD_CAPS), never refused.
+  for (const [field, n, cap] of overLength(briefing)) {
+    flags.push({ code: "long-line", message: `${field} is ${n} words; keep it to ${cap} and let a picture carry the rest.`, ...(field.startsWith("changes.") ? { refs: [field.split(".")[1]!] } : {}) });
+  }
 
   // ---- the full log
   const shownIds = new Set(ranked.shown.map((c) => c.id));
