@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GLOSSARY } from "../glossary";
-import { distinctRuns, median, MIN_SPEED_RUNS, searchSummary, speedBand, speedFromRuns, uptimeFromIncidents, visitsSummary } from "../metrics";
+import { dailyVisits, distinctRuns, median, MIN_SPEED_RUNS, searchSummary, speedBand, speedFromRuns, uptimeFromIncidents, visitsSummary } from "../metrics";
 import type { PageSpeedRun } from "../types";
 
 const period = { start: "2026-09-27", end: "2026-10-10" };
@@ -129,6 +129,27 @@ describe("visits", () => {
     }
     expect(visitsSummary(2129, 4, daily, { start: "2026-11-01", end: "2026-11-30" }, "cloudflare-web-analytics").visits).toEqual({ sessions: 2129, daily });
     expect(visitsSummary(120, 4, undefined, undefined, undefined)).toEqual({ visits: { sessions: 120 }, flags: [] });
+  });
+
+  it("keeps a day Cloudflare did not measure as null, a gap in the series and never a zero (coordinator, 1 December 2026)", () => {
+    const period = { start: "2026-11-01", end: "2026-11-05" };
+    const daily = [
+      { date: "2026-11-01", sessions: 20 },
+      { date: "2026-11-02", sessions: null },
+      { date: "2026-11-03", sessions: 0 },
+      { date: "2026-11-04", sessions: -1 },
+      { date: "2026-11-05", sessions: 7.4 },
+      { date: "2026-11-09", sessions: null },
+    ];
+    expect(dailyVisits(daily, period)).toEqual([
+      { date: "2026-11-01", sessions: 20 },
+      { date: "2026-11-02", sessions: null },
+      { date: "2026-11-03", sessions: 0 },
+      { date: "2026-11-05", sessions: 7 },
+    ]);
+    // Nothing measured above zero draws no chart, however many gaps there are.
+    expect(dailyVisits([{ date: "2026-11-01", sessions: null }, { date: "2026-11-02", sessions: 0 }], period)).toBeUndefined();
+    expect(visitsSummary(560, 4, daily, period, "cloudflare-web-analytics").visits?.daily?.[1]).toEqual({ date: "2026-11-02", sessions: null });
   });
 
   it("the founder-only wording never calls a Google Analytics count a visit", () => {

@@ -100,9 +100,10 @@ export type Search =
 /**
  * One day of visits, from Cloudflare Web Analytics, which counts every page load whatever the visitor chose on a consent
  * banner. `date` is YYYY-MM-DD. (The field is still called `sessions`; it has never been a Google Analytics session count
- * since the founder's ruling of 1 December 2026, DOM-19056.)
+ * since the founder's ruling of 1 December 2026, DOM-19056.) `sessions` is null on a day Cloudflare did not measure (no
+ * page load of the client's public hosts): a gap in the series, never a zero.
  */
-export type DailyVisits = { date: string; sessions: number };
+export type DailyVisits = { date: string; sessions: number | null };
 
 /** Where a visits figure was counted. Only Cloudflare Web Analytics is shown to a client as visits. */
 export type VisitsSource = "cloudflare-web-analytics" | "ga4";
