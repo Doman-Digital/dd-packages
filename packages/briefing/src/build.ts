@@ -102,7 +102,7 @@ export function buildBriefing(input: SparseRawInput, config: ClientConfig): Spar
   flags.push(...speedResult.flags);
   const searchResult = input.search ? searchSummary(input.search, { exclude: config.searchExclude, preLaunch: !!config.launch, clientName: config.name }) : { excluded: [], flags: [] };
   flags.push(...searchResult.flags);
-  const visitsResult = visitsSummary(input.analytics?.sessions, input.search?.clicks, input.analytics?.daily, input.period);
+  const visitsResult = visitsSummary(input.analytics?.sessions, input.search?.clicks, input.analytics?.daily, input.period, input.analytics?.source);
   flags.push(...visitsResult.flags);
 
   // ---- launch
