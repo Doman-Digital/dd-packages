@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildBriefing } from "../build";
-import { GLOSSARY, searchSentence, speedWords, uptimeHeadline } from "../glossary";
+import { GLOSSARY, everyInterval, searchSentence, speedWords, uptimeHeadline, uptimeMeaning } from "../glossary";
 import { lintText } from "../lint";
 import type { ClientConfig, RawInput } from "../types";
 import client01 from "./fixtures/all-clients/client-01.json";
@@ -68,13 +68,26 @@ describe("glossary", () => {
   });
 });
 
+describe("the uptime sentence follows the monitor interval", () => {
+  it("says every minute and every 5 minutes, never every 1 minutes", () => {
+    expect(everyInterval(1)).toBe("every minute");
+    expect(everyInterval(5)).toBe("every 5 minutes");
+    expect(uptimeMeaning(1).startsWith("Every minute we open your site")).toBe(true);
+    expect(uptimeMeaning(5).startsWith("Every 5 minutes we open your site")).toBe(true);
+  });
+
+  it("the shared glossary line is true at any interval", () => {
+    expect(GLOSSARY.uptime.meaning).not.toMatch(/\b\d+ minutes?\b/);
+  });
+});
+
 const clients = [client01, client02, client03, client04, client05, client06, client07];
 describe.each(clients)("$config.slug: no tile is a bare number", (source) => {
   it("carries a headline and a meaning line on every health tile", () => {
     const f = structuredClone(source) as unknown as { input: RawInput; config: ClientConfig };
     const { health } = buildBriefing(f.input, f.config).briefing;
     expect(health.uptime.headline).not.toBe("");
-    expect(health.uptime.meaning).toBe(GLOSSARY.uptime.meaning);
+    expect(health.uptime.meaning).toBe(uptimeMeaning(health.uptime.intervalMinutes));
     if (health.speed) {
       expect(health.speed.headline).not.toBe("");
       expect(health.speed.meaning).toContain(GLOSSARY.speed.meaning);
