@@ -24,6 +24,36 @@ export type LintRule =
 
 export type LintFinding = { rule: LintRule; field: string; match: string; message: string };
 
+/**
+ * Fewer words, more pictures (founder, 1 December 2026). The build flags anything over these caps on the founder's preview
+ * (flag "long-line") and never refuses a briefing for length: refusing whole briefings on send day is what failed four of them
+ * on 22 November, and three real October headlines run past 12 words. The hard refusal sits where a config is imported, days
+ * before the send (dd-netcup-config's importer reads these same numbers).
+ */
+export const WORD_CAPS = { headline: 12, subhead: 20, note: 40 } as const;
+export const CHANGE_LINE_WORDS = 20;
+
+/** Words as a reader counts them: runs of letters or digits, with an apostrophe or hyphen kept inside a word. */
+export function wordCount(text: string): number {
+  return (text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []).length;
+}
+
+/** Each hand-written field or shown change line over its cap: [field, words, cap]. Empty when the briefing is short enough. */
+export function overLength(b: Pick<SparseBriefing, "headline" | "subhead" | "note" | "changes">): [string, number, number][] {
+  const out: [string, number, number][] = [];
+  for (const [field, cap] of Object.entries(WORD_CAPS) as [keyof typeof WORD_CAPS, number][]) {
+    const n = wordCount(b[field] ?? "");
+    if (n > cap) out.push([field, n, cap]);
+  }
+  for (const c of b.changes) {
+    for (const [part, text] of [["title", c.title], ["outcome", c.outcome]] as const) {
+      const n = wordCount(text);
+      if (n > CHANGE_LINE_WORDS) out.push([`changes.${c.id}.${part}`, n, CHANGE_LINE_WORDS]);
+    }
+  }
+  return out;
+}
+
 type Pattern = { re: RegExp; message: string };
 
 /** Say what does happen instead. */

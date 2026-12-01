@@ -6,7 +6,7 @@
 
 import { formatShort, londonDate, londonMidnight, nextDay } from "./dates";
 import { GLOSSARY, searchSentence, speedWords, uptimeHeadline } from "./glossary";
-import type { Flag, Incident, PageSpeedRun, Search, Speed, Uptime, Visits } from "./types";
+import type { DailyVisits, Flag, Incident, PageSpeedRun, Search, Speed, Uptime, Visits } from "./types";
 
 // ---------------------------------------------------------------- uptime
 
@@ -150,11 +150,28 @@ export function searchSummary(
 
 export type VisitsResult = { visits?: Visits; flags: Flag[] };
 
-/** Zero sessions beside real Google clicks means tracking is broken: no number goes to the client. */
-export function visitsSummary(sessions: number | null | undefined, clicks: number | undefined): VisitsResult {
+/**
+ * The day-by-day series inside the period, oldest first: whole, non-negative counts only, one row per day (the last one wins).
+ * Undefined when nothing is left, or when every day is zero, so the email never draws an empty chart.
+ */
+export function dailyVisits(daily: DailyVisits[] | undefined, period?: { start: string; end: string }): DailyVisits[] | undefined {
+  if (!daily?.length) return undefined;
+  const byDay = new Map<string, number>();
+  for (const d of daily) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !Number.isFinite(d.sessions) || d.sessions < 0) continue;
+    if (period && (d.date < period.start.slice(0, 10) || d.date > period.end.slice(0, 10))) continue;
+    byDay.set(d.date, Math.round(d.sessions));
+  }
+  const out = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, sessions]) => ({ date, sessions }));
+  return out.length && out.some((d) => d.sessions > 0) ? out : undefined;
+}
+
+/** Zero sessions beside real Google clicks means tracking is broken: no number goes to the client, and no chart either. */
+export function visitsSummary(sessions: number | null | undefined, clicks: number | undefined, daily?: DailyVisits[], period?: { start: string; end: string }): VisitsResult {
   if (sessions === null || sessions === undefined) return { flags: [] };
   if (sessions === 0 && clicks !== undefined && clicks > 0) {
     return { flags: [{ code: "tracking-check", message: `Tracking check needed: Google Analytics reports 0 visits while Search Console reports ${clicks} ${clicks === 1 ? "click" : "clicks"}. Visits tile held back.` }] };
   }
-  return { visits: { sessions }, flags: [] };
+  const days = dailyVisits(daily, period);
+  return { visits: { sessions, ...(days ? { daily: days } : {}) }, flags: [] };
 }

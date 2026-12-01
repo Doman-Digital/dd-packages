@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BriefingBuildError, buildBriefing, MAX_APPROVALS } from "../build";
-import { BriefingLintError } from "../lint";
+import { BriefingLintError, overLength, wordCount } from "../lint";
+import { dailyVisits } from "../metrics";
 import { sha256Hex } from "../hash";
 import { SECURITY_FALLBACK } from "../rank";
 import type { ClientConfig, RawInput } from "../types";
@@ -186,7 +187,59 @@ describe("the fortnight fixture", () => {
   it("builds clean, with the founder's flags", () => {
     const f = fixture();
     const { flags } = buildBriefing(f.input, f.config);
-    expect(flags.map((x) => x.code).sort()).toEqual(["excluded-query", "launch-proposed", "tracking-check"]);
+    expect(flags.filter((x) => x.code !== "long-line").map((x) => x.code).sort()).toEqual(["excluded-query", "launch-proposed", "tracking-check"]);
+  });
+
+  it("flags every line over its word cap on the preview, and still builds", () => {
+    const f = fixture();
+    const { briefing, flags } = buildBriefing(f.input, f.config);
+    const long = flags.filter((x) => x.code === "long-line").map((x) => x.message);
+    // The fortnight fixture's headline is 14 words and its note 55: both are flagged, neither refused.
+    expect(long.some((m) => m.startsWith("headline is 14 words"))).toBe(true);
+    expect(long.some((m) => m.startsWith("note is 55 words"))).toBe(true);
+    expect(long).toHaveLength(overLength(briefing).length);
+  });
+
+  it("flags nothing for a briefing inside every cap", () => {
+    const f = fixture();
+    f.config.headline = "Three quick decisions keep the January launch on track";
+    f.config.subhead = "Your faster site has been live since Wednesday 7 October.";
+    f.config.note = "The next page comes in January. I'll send it to you first.";
+    const { briefing, flags } = buildBriefing(f.input, f.config);
+    const capped = overLength(briefing).filter(([field]) => !field.startsWith("changes."));
+    expect(capped).toEqual([]);
+    expect(flags.filter((x) => x.code === "long-line" && !x.refs)).toEqual([]);
+  });
+
+  it("counts words as a reader does", () => {
+    expect(wordCount("Your site's new booking page, live on 6 October.")).toBe(9);
+    expect(wordCount("A phone-friendly gift-card page")).toBe(4);
+    expect(wordCount("")).toBe(0);
+  });
+
+  it("draws the visits chart only from real days inside the period", () => {
+    const period = { start: "2026-11-01", end: "2026-11-30" };
+    expect(dailyVisits(undefined, period)).toBeUndefined();
+    expect(dailyVisits([{ date: "2026-11-02", sessions: 0 }], period)).toBeUndefined();
+    expect(
+      dailyVisits(
+        [
+          { date: "2026-11-03", sessions: 12.4 },
+          { date: "2026-10-31", sessions: 99 },
+          { date: "2026-11-01", sessions: 5 },
+          { date: "2026-11-03", sessions: 14 },
+          { date: "bad", sessions: 3 },
+          { date: "2026-11-02", sessions: -1 },
+        ],
+        period,
+      ),
+    ).toEqual([
+      { date: "2026-11-01", sessions: 5 },
+      { date: "2026-11-03", sessions: 14 },
+    ]);
+    const f = fixture();
+    f.input.analytics = { sessions: 19, daily: [{ date: f.input.period.start.slice(0, 10), sessions: 19 }] };
+    expect(buildBriefing(f.input, f.config).briefing.health.visits?.daily).toEqual([{ date: f.input.period.start.slice(0, 10), sessions: 19 }]);
   });
 
   it("keeps the latest of each superseded or merged entry, with the chain in the log", () => {

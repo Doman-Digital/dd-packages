@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildBriefing, BriefingBuildError, sectionOrder } from "../build";
 import { sha256Hex } from "../hash";
-import { lintBriefing, readableFields } from "../lint";
+import { lintBriefing, overLength, readableFields } from "../lint";
 import type { ClientConfig, RawInput, SparseRawInput } from "../types";
 import client01 from "./fixtures/all-clients/client-01.json";
 import client02 from "./fixtures/all-clients/client-02.json";
@@ -21,7 +21,10 @@ describe.each(clients)("$config.slug: the 11 October cycle", (source) => {
 
   it("retains the exact complete-input result, including flags, log and approval hashes", () => {
     const f = fixture();
-    const result = buildBriefing(f.input, f.config);
+    const built = buildBriefing(f.input, f.config);
+    // The word caps (1 December 2026) only add "long-line" flags; everything else stays byte for byte what the October builder made.
+    expect(built.flags.filter((flag) => flag.code === "long-line")).toHaveLength(overLength(built.briefing).length);
+    const result = { ...built, flags: built.flags.filter((flag) => flag.code !== "long-line") };
     expect(sha256Hex(JSON.stringify(result))).toBe(f.expectedHash);
     expect(result.briefing.status).toBe(f.expected.status);
     expect(result.briefing.sections).toEqual(f.expected.sections);
