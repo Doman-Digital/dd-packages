@@ -151,19 +151,21 @@ export function searchSummary(
 export type VisitsResult = { visits?: Visits; flags: Flag[] };
 
 /**
- * The day-by-day series inside the period, oldest first: whole, non-negative counts only, one row per day (the last one wins).
- * Undefined when nothing is left, or when every day is zero, so the email never draws an empty chart.
+ * The day-by-day series inside the period, oldest first: whole, non-negative counts, or null for a day Cloudflare did not
+ * measure (kept, so the chart can leave a gap), one row per day (the last one wins). Undefined when nothing is left, or when
+ * every measured day is zero, so the email never draws an empty chart.
  */
 export function dailyVisits(daily: DailyVisits[] | undefined, period?: { start: string; end: string }): DailyVisits[] | undefined {
   if (!daily?.length) return undefined;
-  const byDay = new Map<string, number>();
+  const byDay = new Map<string, number | null>();
   for (const d of daily) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !Number.isFinite(d.sessions) || d.sessions < 0) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) continue;
+    if (d.sessions !== null && (!Number.isFinite(d.sessions) || d.sessions < 0)) continue;
     if (period && (d.date < period.start.slice(0, 10) || d.date > period.end.slice(0, 10))) continue;
-    byDay.set(d.date, Math.round(d.sessions));
+    byDay.set(d.date, d.sessions === null ? null : Math.round(d.sessions));
   }
   const out = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, sessions]) => ({ date, sessions }));
-  return out.length && out.some((d) => d.sessions > 0) ? out : undefined;
+  return out.length && out.some((d) => d.sessions !== null && d.sessions > 0) ? out : undefined;
 }
 
 /**
