@@ -20,6 +20,7 @@ minimumReleaseAgeExclude:
 # sharp: Next and Miniflare resolve an affected librsvg through 0.35.4.
 # 0.35.5 includes the fix for GHSA-wq5f-xc86-pv6w across both paths.
 overrides:
+  "ws@>=8.0.0 <8.23.0": ^8.23.0
   esbuild: ^0.28.1
   sharp: ^0.35.5
   vite: ^7.3.6
