@@ -120,6 +120,24 @@ describe("visits", () => {
     expect(visitsSummary(0, 1)).toEqual({ flags: [expect.objectContaining({ code: "tracking-check" })] });
   });
 
+  it("never shows a Google Analytics figure as visits, with or without a chart (founder, 1 December 2026)", () => {
+    const daily = [{ date: "2026-11-02", sessions: 5 }];
+    for (const sessions of [0, 5, 578]) {
+      const r = visitsSummary(sessions, 4, daily, { start: "2026-11-01", end: "2026-11-30" }, "ga4");
+      expect(r.visits).toBeUndefined();
+      expect(r.flags).toEqual([expect.objectContaining({ code: "visits-source" })]);
+    }
+    expect(visitsSummary(2129, 4, daily, { start: "2026-11-01", end: "2026-11-30" }, "cloudflare-web-analytics").visits).toEqual({ sessions: 2129, daily });
+    expect(visitsSummary(120, 4, undefined, undefined, undefined)).toEqual({ visits: { sessions: 120 }, flags: [] });
+  });
+
+  it("the founder-only wording never calls a Google Analytics count a visit", () => {
+    const words = [visitsSummary(0, 3).flags[0]!.message, visitsSummary(9, 3, undefined, undefined, "ga4").flags[0]!.message];
+    expect(words[0]).not.toMatch(/Google Analytics/);
+    expect(words[1]).toMatch(/Google Analytics/);
+    expect(words[1]).not.toMatch(/Google Analytics (reports|counted) \d+ visits/);
+  });
+
   it("shows sessions otherwise, and nothing without a source", () => {
     expect(visitsSummary(120, 4)).toEqual({ visits: { sessions: 120 }, flags: [] });
     expect(visitsSummary(0, 0)).toEqual({ visits: { sessions: 0 }, flags: [] });

@@ -97,8 +97,15 @@ export type Search =
   | { state: "low-data"; title: string; sentence: string }
   | { state: "numbers"; clicks: number; impressions: number; topQueries: string[]; line: string; meaning: string };
 
-/** One day of visits, from Google Analytics. `date` is YYYY-MM-DD. */
+/**
+ * One day of visits, from Cloudflare Web Analytics, which counts every page load whatever the visitor chose on a consent
+ * banner. `date` is YYYY-MM-DD. (The field is still called `sessions`; it has never been a Google Analytics session count
+ * since the founder's ruling of 1 December 2026, DOM-19056.)
+ */
 export type DailyVisits = { date: string; sessions: number };
+
+/** Where a visits figure was counted. Only Cloudflare Web Analytics is shown to a client as visits. */
+export type VisitsSource = "cloudflare-web-analytics" | "ga4";
 
 /** `daily` is present when the box sent a day-by-day series; the email draws it as a chart. */
 export type Visits = { sessions: number; daily?: DailyVisits[] };
@@ -144,6 +151,7 @@ export type Section = "status" | "needs-you" | "launch" | "changes" | "health" |
 
 export type FlagCode =
   | "tracking-check"
+  | "visits-source"
   | "failed-checks"
   | "unresolved-supersession"
   | "launch-proposed"
@@ -259,7 +267,13 @@ export type RawInput = {
     queries: { query: string; clicks?: number; impressions?: number }[];
   };
   analytics?: {
+    /** Visits over the period, counted by `source`. */
     sessions: number | null;
+    /**
+     * Where the figure was counted. Absent means Cloudflare Web Analytics (every sender before 0.7.0 sent only that).
+     * A figure from "ga4" counts only visitors who accepted cookies, so the build never shows it as visits.
+     */
+    source?: VisitsSource;
     /** Visits day by day across the period, for the chart. Days outside the period are dropped. */
     daily?: DailyVisits[];
   };
