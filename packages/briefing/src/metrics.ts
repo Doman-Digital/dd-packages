@@ -5,7 +5,7 @@
  */
 
 import { formatShort, londonDate, londonMidnight, nextDay } from "./dates";
-import { GLOSSARY, searchSentence, speedWords, uptimeHeadline } from "./glossary";
+import { GLOSSARY, everyInterval, searchSentence, speedWords, uptimeHeadline, uptimeMeaning } from "./glossary";
 import type { DailyVisits, Flag, Incident, PageSpeedRun, Search, Speed, Uptime, Visits, VisitsSource } from "./types";
 
 // ---------------------------------------------------------------- uptime
@@ -47,8 +47,8 @@ export function uptimeFromIncidents(
     intervalMinutes: minutes,
     summary: failed === 0 ? "Every check passed" : `${failed} ${failed === 1 ? "check" : "checks"} failed`,
     headline: uptimeHeadline({ failed, failures }, (iso) => formatShort(londonDate(iso))),
-    meaning: GLOSSARY.uptime.meaning,
-    smallPrint: `Checked every ${minutes} minutes, ${formatShort(period.start)} to ${formatShort(londonDate(new Date(Math.max(from, to - 1))))}. Counted from the check schedule and the outage record.`,
+    meaning: uptimeMeaning(minutes),
+    smallPrint: `Checked ${everyInterval(minutes)}, ${formatShort(period.start)} to ${formatShort(londonDate(new Date(Math.max(from, to - 1))))}. Counted from the check schedule and the outage record.`,
   };
 }
 
