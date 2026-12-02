@@ -49,9 +49,9 @@ if (pathname === ENDPOINT) return handleJourney(request, env.JOURNEYS, { site: "
 "analytics_engine_datasets": [{ "binding": "JOURNEYS", "dataset": "dd_journeys" }]
 ```
 
-Switch Analytics Engine on in the Cloudflare account before the first deploy
-with this binding (Workers & Pages, Analytics Engine), or the deploy is
-refused. It is included in the free plan.
+Before the first deploy, check the account can use Analytics Engine: a
+`SHOW TABLES` query to its SQL API should answer 200. An account that answers
+403 may need Analytics Engine switched on in the dashboard first.
 
 **3. Registry**: give the client `journeys: { since: <first live day> }` in
 dd-repo-registry, so the nightly job reads it and goes red when it stops.
