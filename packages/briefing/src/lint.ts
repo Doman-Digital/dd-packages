@@ -88,6 +88,8 @@ export const JARGON = [
   "availability", "uptime", "impressions",
   "vulnerability", "vulnerabilities", "analytics", "cookie", "cookies", "privacy page", "privacy pages", "page views", "page view",
   "Resend", "Loops", "repo", "repository", "pull request", "Sentry", "Astro", "Next.js", "CDN", "DNS", "API",
+  // The Maps tile (DOM-19117): the supplier's name and our own words for the measurement never reach a client.
+  "DataForSEO", "map pack", "local pack", "rank grid", "SERP", "geogrid",
 ];
 
 /** What to say instead, for the terms a client has asked about. The gate still fails; the hint saves a round trip. */
@@ -104,6 +106,9 @@ export const JARGON_HINTS: Record<string, string> = {
   "privacy pages": "say what is on them, for example \"the pages that explain how we handle visitors' information\"",
   "page views": "say \"visits to your pages\"",
   "page view": "say \"a visit to a page\"",
+  "map pack": "say \"Google's top three on the map\"",
+  "local pack": "say \"Google's top three on the map\"",
+  "rank grid": "say \"the spots we searched from\"",
 };
 
 const FINISHED = /\b(?:done|fixed|complete|completed)\b/i;
@@ -175,6 +180,10 @@ export function readableFields(b: SparseBriefing): [string, string][] {
   if (h.speed) f.push(["health.speed.bandLine", h.speed.bandLine], ["health.speed.headline", h.speed.headline], ["health.speed.meaning", h.speed.meaning], ["health.speed.smallPrint", h.speed.smallPrint]);
   if (h.search?.state === "numbers") f.push(["health.search.line", h.search.line], ["health.search.meaning", h.search.meaning]);
   if (h.search?.state === "low-data") f.push(["health.search.title", h.search.title], ["health.search.sentence", h.search.sentence]);
+  if (h.maps) {
+    h.maps.phrases.forEach((p, i) => f.push([`health.maps.phrases[${i}].line`, p.line]));
+    f.push(["health.maps.meaning", h.maps.meaning], ["health.maps.smallPrint", h.maps.smallPrint], ["health.maps.helps", h.maps.helps]);
+  }
   if (b.trackRecord) f.push(["trackRecord.line", b.trackRecord.line]);
   return f.filter(([, v]) => v !== "");
 }

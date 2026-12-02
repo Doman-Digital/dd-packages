@@ -12,6 +12,7 @@ import { dedupe, type Group } from "./dedupe";
 import { findDates, sameDate, mentionOf } from "./dates";
 import { sha256Hex } from "./hash";
 import { assertLintClean, BriefingLintError, overLength } from "./lint";
+import { mapsSummary } from "./maps";
 import { searchSummary, speedFromRuns, uptimeFromIncidents, visitsSummary } from "./metrics";
 import { maintenanceLine, rankChanges } from "./rank";
 import { computeStatus, launchView, preheader, statusLabel } from "./status";
@@ -104,6 +105,8 @@ export function buildBriefing(input: SparseRawInput, config: ClientConfig): Spar
   flags.push(...searchResult.flags);
   const visitsResult = visitsSummary(input.analytics?.sessions, input.search?.clicks, input.analytics?.daily, input.period, input.analytics?.source);
   flags.push(...visitsResult.flags);
+  const mapsResult = mapsSummary(input.maps, input.period.sendAt);
+  flags.push(...mapsResult.flags);
 
   // ---- launch
   const launch = config.launch ? launchView(config.launch, input.period.sendAt) : undefined;
@@ -143,6 +146,7 @@ export function buildBriefing(input: SparseRawInput, config: ClientConfig): Spar
       ...(speedResult.speed ? { speed: speedResult.speed } : {}),
       ...("search" in searchResult ? { search: searchResult.search } : {}),
       ...(visitsResult.visits ? { visits: visitsResult.visits } : {}),
+      ...(mapsResult.maps ? { maps: mapsResult.maps } : {}),
     },
     ...(trackRecord ? { trackRecord } : {}),
     note: config.note.trim(),
