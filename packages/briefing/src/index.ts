@@ -57,7 +57,10 @@ export {
 } from "./lint";
 export type { LintFinding, LintRule } from "./lint";
 
-export { GLOSSARY, speedWords, uptimeHeadline, searchSentence } from "./glossary";
+export { mapsSummary, mapsLine, mapsArea, mapsWhen, MAPS_MAX_AGE_DAYS, MAPS_NOISE_SPOTS, MAPS_HELPS } from "./maps";
+export type { MapsResult } from "./maps";
+
+export { GLOSSARY, speedWords, uptimeHeadline, uptimeMeaning, everyInterval, searchSentence } from "./glossary";
 export type { GlossaryEntry, GlossaryKey } from "./glossary";
 
 export { buildTrackRecord, DEFAULT_MIN_MONTHS } from "./track-record";

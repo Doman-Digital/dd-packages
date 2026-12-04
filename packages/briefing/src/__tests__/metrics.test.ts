@@ -12,6 +12,17 @@ describe("uptime: checks passed of checks made", () => {
     expect(u.smallPrint).toBe("Checked every 5 minutes, 27 September to 10 October. Counted from the check schedule and the outage record.");
   });
 
+  it("names the real interval in the meaning line and the small print: every minute, every 5 minutes", () => {
+    const five = uptimeFromIncidents(period, 300, []);
+    expect(five.meaning).toBe("Every 5 minutes we open your site to check it loads. This counts how many of those checks found it working.");
+    expect(five.smallPrint).toContain("Checked every 5 minutes, ");
+    const one = uptimeFromIncidents(period, 60, []);
+    expect(one).toMatchObject({ intervalMinutes: 1, total: 20160 });
+    expect(one.meaning).toBe("Every minute we open your site to check it loads. This counts how many of those checks found it working.");
+    expect(one.smallPrint).toBe("Checked every minute, 27 September to 10 October. Counted from the check schedule and the outage record.");
+    for (const u of [five, one]) expect(`${u.meaning} ${u.smallPrint}`).not.toMatch(/every 1 minutes?\b/i);
+  });
+
   it("stops at asOf when the period is not over", () => {
     const u = uptimeFromIncidents(period, 300, [], "2026-10-07T23:00:00Z");
     expect(u.total).toBe(3168);

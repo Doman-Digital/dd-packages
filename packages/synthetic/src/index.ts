@@ -35,6 +35,9 @@ export type {
   UpstashReplayOptions,
 } from "./verify";
 
+export { checksReplayGuard } from "./checks-replay";
+export type { ChecksReplayOptions } from "./checks-replay";
+
 export { CANARY_DOMAIN, isCanaryRecipient, assertCanaryRecipient, canaryAddress, SyntheticRecipientError } from "./canary";
 
 export {

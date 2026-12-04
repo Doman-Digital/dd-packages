@@ -14,10 +14,23 @@ export type GlossaryEntry = {
   meaning: string;
 };
 
+/** "every minute", "every 5 minutes": the check interval as a client reads it. */
+export function everyInterval(minutes: number): string {
+  return minutes === 1 ? "every minute" : `every ${minutes} minutes`;
+}
+
+
+/** The uptime meaning line for the real check interval of the monitor. */
+export function uptimeMeaning(minutes: number): string {
+  const every = everyInterval(minutes);
+  return `${every[0]!.toUpperCase()}${every.slice(1)} we open your site to check it loads. This counts how many of those checks found it working.`;
+}
+
 export const GLOSSARY = {
   uptime: {
     label: "Was your site working?",
-    meaning: "Every 5 minutes we open your site to check it loads. This counts how many of those checks found it working.",
+    // True at any interval. The tile itself names the real one through uptimeMeaning().
+    meaning: "We open your site on a regular schedule to check it loads. This counts how many of those checks found it working.",
   },
   speed: {
     label: "How fast it opens on a phone",
@@ -30,6 +43,10 @@ export const GLOSSARY = {
   visits: {
     label: "Visits to your site",
     meaning: "How many separate times someone came to your site.",
+  },
+  maps: {
+    label: "Found on Google Maps",
+    meaning: "When someone nearby searches on Google Maps, the top three places are shown first. This counts the spots around you where you are one of those three.",
   },
 } as const satisfies Record<string, GlossaryEntry>;
 

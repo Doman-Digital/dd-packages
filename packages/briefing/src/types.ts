@@ -111,6 +111,41 @@ export type VisitsSource = "cloudflare-web-analytics" | "ga4";
 /** `daily` is present when the box sent a day-by-day series; the email draws it as a chart. */
 export type Visits = { sessions: number; daily?: DailyVisits[] };
 
+/**
+ * One Maps rank grid as the monthly Business Profile audit ran it (dd-agent-kit maps-grid.mjs, DOM-19117): where the
+ * client's Google profile shows in a live Google Maps search made from a square of spots. `kind` "shop" is one square
+ * around a shop that shows its address (7 by 7 by default); "towns" is a small square around each town a business that
+ * travels to its customers serves (3 by 3 each). `points` is the spots planned per phrase. `answered` counts the spots
+ * where the search came back; a spot with no answer is left out and never counted as a miss.
+ */
+export type MapsGrid = {
+  /** YYYY-MM-DD, the day the grid was run. */
+  date: string;
+  kind: "shop" | "towns";
+  points: number;
+  /** For kind "towns": the towns, in the client's words. */
+  towns?: string[];
+  phrases: { phrase: string; answered: number; top3: number }[];
+};
+
+/** `previous` is the newest earlier grid, when there is one; the build compares only like with like. */
+export type MapsInput = { latest: MapsGrid; previous?: MapsGrid };
+
+/** One phrase on the Maps tile. `was` is present only when the earlier grid can be compared fairly. */
+export type MapsPhrase = { phrase: string; top3: number; spots: number; was?: number; line: string };
+
+export type Maps = {
+  date: string;
+  kind: "shop" | "towns";
+  phrases: MapsPhrase[];
+  /** What the tile counts, from the glossary. */
+  meaning: string;
+  /** "Searched from 49 spots around your shop on 1 December." */
+  smallPrint: string;
+  /** One sentence on what helps a business show higher on the map. */
+  helps: string;
+};
+
 export type TrackRecord = {
   startDate: string;
   uptime?: { passed: number; total: number };
@@ -140,7 +175,7 @@ export type Briefing = {
   moreChangesCount: number;
   /** "Plus 2 more changes and 14 maintenance tasks behind the scenes." Empty when both are 0. */
   maintenanceLine: string;
-  health: { uptime: Uptime; speed?: Speed; search: Search; visits?: Visits };
+  health: { uptime: Uptime; speed?: Speed; search: Search; visits?: Visits; maps?: Maps };
   trackRecord?: TrackRecord;
   note: string;
   urls: { log: string; webView: string };
@@ -163,7 +198,8 @@ export type FlagCode =
   | "unreviewed-line"
   | "excluded-query"
   | "speed-runs"
-  | "long-line";
+  | "long-line"
+  | "maps-left-out";
 
 /** What the founder's preview shows next to the draft. */
 export type Flag = { code: FlagCode; message: string; refs?: string[] };
@@ -279,6 +315,8 @@ export type RawInput = {
     daily?: DailyVisits[];
   };
   ledger?: LedgerEntry[];
+  /** The latest Maps rank grid and the one before it (DOM-19117). Absent: no Maps tile. */
+  maps?: MapsInput;
 };
 
 export type ApprovalConfig = {

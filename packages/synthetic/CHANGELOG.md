@@ -1,5 +1,11 @@
 # @domandigital/synthetic
 
+## 0.4.0
+
+### Minor Changes
+
+- 90fdaa5: Adds `checksReplayGuard`, a replay guard that asks DD Checks whether a test run id has been seen, so a site needs no replay store of its own.
+
 ## 0.3.0
 
 ### Minor Changes
