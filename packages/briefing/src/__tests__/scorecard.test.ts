@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildBriefing, BriefingLintError } from "../build";
 import { sha256Hex } from "../hash";
 import { lintBriefing, readableFields } from "../lint";
-import { lintScorecard, tileFalling, tileNeedsAction, tileTrend } from "../scorecard";
+import { lintScorecard, tileArrow, tileFalling, tileNeedsAction, tileTrend } from "../scorecard";
 import type { ClientConfig, RawInput, Scorecard, ScorecardTile } from "../types";
 import client01 from "./fixtures/all-clients/client-01.json";
 import november from "./fixtures/scorecard/client-08-november.json";
@@ -17,6 +17,7 @@ const measured = (over: Partial<ScorecardTile> = {}): ScorecardTile => ({
   value: 135,
   previous: 166,
   daysCovered: 28,
+  previousDaysCovered: 28,
   actions: [],
   ...over,
 });
@@ -53,10 +54,14 @@ describe("the signed-off November fixture", () => {
     expect(briefing.maintenanceCount).toBe(22);
   });
 
-  it("matches the mock's arrows: the three hero numbers fell, search showings held", () => {
+  it("draws the mock's arrows on any move, and asks for an action only past the noise", () => {
     const tiles = new Map(fixture().input.scorecard!.tiles.map((t) => [t.id, t]));
+    for (const id of ["gbp-directions", "gbp-website-taps", "reviews-new", "search-clicks", "search-shown"]) expect(tileArrow(tiles.get(id)!)).toBe("down");
     for (const id of ["gbp-directions", "gbp-website-taps", "reviews-new", "search-clicks"]) expect(tileFalling(tiles.get(id)!)).toBe(true);
+    // 1,459 from 1,495: the mock draws ▼, but a 2% move is inside the noise, so it needs no action.
     expect(tileTrend(tiles.get("search-shown")!)).toBe("flat");
+    expect(tileFalling(tiles.get("search-shown")!)).toBe(false);
+    expect(tileArrow(tiles.get("visits")!)).toBeNull();
     expect(tileTrend(tiles.get("visits")!)).toBeNull();
     expect(tileTrend(tiles.get("bookings")!)).toBeNull();
   });
@@ -148,6 +153,18 @@ describe("lintScorecard", () => {
   it("asks a measured tile for a number and the days it covers", () => {
     expect(rules(card([measured({ value: null, previous: null })]))).toEqual(["scorecard-measured"]);
     expect(rules(card([measured({ value: 160, daysCovered: null })]))).toEqual(["scorecard-measured"]);
+  });
+
+  it("asks a compared tile for the days last month covers, so the missing-days guard always runs", () => {
+    expect(rules(card([measured({ value: 160, previousDaysCovered: undefined })]))).toEqual(["scorecard-measured"]);
+    expect(rules(card([measured({ value: 160, previous: null, previousDaysCovered: undefined })]))).toEqual([]);
+  });
+
+  it("draws an arrow on any move, and none without a fair comparison", () => {
+    expect(tileArrow(measured({ value: 1459, previous: 1495 }))).toBe("down");
+    expect(tileArrow(measured({ value: 991, previous: 979 }))).toBe("up");
+    expect(tileArrow(measured({ value: 2, previous: 2 }))).toBe("same");
+    expect(tileArrow(measured({ value: 100, previous: 140, daysCovered: 25 }))).toBeNull();
   });
 
   it("allows one ask", () => {

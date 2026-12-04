@@ -31,6 +31,16 @@ export function tileTrend(tile: Pick<ScorecardTile, "status" | "value" | "previo
   return delta > 0 ? "up" : "down";
 }
 
+/**
+ * The arrow the email draws: any move at all, as the signed-off mock draws ▼ on 1,459 from 1,495. Null where `tileTrend` is
+ * null (no fair comparison). Whether a move needs an action is `tileFalling`, which ignores moves inside the noise.
+ */
+export function tileArrow(tile: Pick<ScorecardTile, "status" | "value" | "previous" | "daysCovered" | "previousDaysCovered">): "up" | "down" | "same" | null {
+  if (tileTrend(tile) === null) return null;
+  const delta = tile.value! - tile.previous!;
+  return delta > 0 ? "up" : delta < 0 ? "down" : "same";
+}
+
 /** True when the tile moved the wrong way for the client: down, or up where lower is better (a position on Google). */
 export function tileFalling(tile: ScorecardTile): boolean {
   const trend = tileTrend(tile);
@@ -76,6 +86,7 @@ export function lintScorecard(s: Scorecard): LintFinding[] {
     } else {
       if (t.value === null || !Number.isFinite(t.value)) out.push({ rule: "scorecard-measured", field: `${at}.value`, match: t.id, message: "A measured tile has a number. Mark it starting until the reader is live." });
       if (t.previous !== null && !Number.isFinite(t.previous)) out.push({ rule: "scorecard-measured", field: `${at}.previous`, match: t.id, message: "previous is a number, or null when there is no fair comparison." });
+      if (t.previous !== null && (t.previousDaysCovered == null || !Number.isInteger(t.previousDaysCovered))) out.push({ rule: "scorecard-measured", field: `${at}.previousDaysCovered`, match: t.id, message: "A tile compared with last month says how many days last month's figure covers, so missing days never read as a drop." });
       if (t.daysCovered === null || !Number.isInteger(t.daysCovered) || t.daysCovered < 1) out.push({ rule: "scorecard-measured", field: `${at}.daysCovered`, match: t.id, message: "A measured tile says how many days it covers." });
     }
     if (tileNeedsAction(t) && t.actions.length === 0) {

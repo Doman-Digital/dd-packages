@@ -155,7 +155,10 @@ export type ScorecardOwner = "us" | "together" | "you";
 /** One next step, drawn from the client's own evidence, never stock advice. */
 export type ScorecardAction = {
   owner: ScorecardOwner;
-  /** One sentence the client reads. */
+  /**
+   * One sentence the client reads after the owner's label ("We do", "Together", "You"). For "us" it starts with the verb,
+   * because the label carries the "we": "Find out why directions and taps fell, then report back."
+   */
   text: string;
   /** The briefing's one ask. At most one action in a scorecard carries a button; it opens the approval page. */
   button?: Action;
@@ -181,7 +184,7 @@ export type ScorecardTile = {
   previous: number | null;
   /** How many days `value` covers, for example 28 for 1 to 28 November. Null while starting. */
   daysCovered: number | null;
-  /** How many days `previous` covers, when the reader knows. A different count means no comparison, so no arrow. */
+  /** How many days `previous` covers. Required whenever `previous` is set; a different count means no comparison, so no arrow. */
   previousDaysCovered?: number | null;
   /** Which way is good. Default "higher"; a position on Google is better lower. */
   better?: "higher" | "lower";

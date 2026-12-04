@@ -85,6 +85,10 @@ copy gate checks them.
 and never fewer than 3, is flat. It gives null when the comparison would be
 unfair: the earlier figure is missing, or the two months cover different days.
 
+`tileArrow` is the arrow the email draws, on any move, as the signed-off mock
+does. `tileTrend` decides whether a move is beyond the noise. A tile that
+compares with last month must say `previousDaysCovered`.
+
 `tileFalling` reads a position the right way round, because lower is better.
 
 The copy gate fails a falling tile, or one the reader marked `weak`, when its
