@@ -125,14 +125,28 @@ export type MapsGrid = {
   points: number;
   /** For kind "towns": the towns, in the client's words. */
   towns?: string[];
-  phrases: { phrase: string; answered: number; top3: number }[];
+  phrases: { phrase: string; answered: number; top3: number; ranks?: MapsRanks }[];
 };
+
+/**
+ * The grid itself, for the picture (DOM-19274): rows north to south, columns west to east, the shop in the centre cell.
+ * A number is the Maps position at that spot; null is outside the top 20. Square and odd-sized, one cell per spot.
+ */
+export type MapsRanks = (number | null)[][];
 
 /** `previous` is the newest earlier grid, when there is one; the build compares only like with like. */
 export type MapsInput = { latest: MapsGrid; previous?: MapsGrid };
 
 /** One phrase on the Maps tile. `was` is present only when the earlier grid can be compared fairly. */
-export type MapsPhrase = { phrase: string; top3: number; spots: number; was?: number; line: string };
+export type MapsPhrase = {
+  phrase: string;
+  top3: number;
+  spots: number;
+  was?: number;
+  line: string;
+  /** Present only when the input carried a valid grid for this phrase (mapsRanksProblem); the email draws it. */
+  ranks?: MapsRanks;
+};
 
 export type Maps = {
   date: string;

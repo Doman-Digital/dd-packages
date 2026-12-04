@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildBriefing, BriefingLintError } from "../build";
 import { sha256Hex } from "../hash";
 import { lintBriefing, readableFields } from "../lint";
+import { mapsRanksProblem } from "../maps";
 import { lintScorecard, tileArrow, tileFalling, tileNeedsAction, tileTrend } from "../scorecard";
 import type { ClientConfig, RawInput, Scorecard, ScorecardTile } from "../types";
 import client01 from "./fixtures/all-clients/client-01.json";
@@ -89,6 +90,57 @@ describe("the signed-off November fixture", () => {
     const f = fixture();
     f.input.scorecard!.tiles.find((t) => t.id === "reviews-new")!.actions = [];
     expect(() => buildBriefing(f.input, f.config)).toThrow(/scorecard-no-action/);
+  });
+});
+
+describe("the Maps grid picture (ranks)", () => {
+  const barber = [
+    [null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null],
+    [null, 19, 19, null, null, null, null],
+    [null, 15, 4, 1, null, null, null],
+    [null, 20, 7, 4, 14, null, null],
+    [16, 19, 10, 5, 11, null, null],
+    [null, null, null, null, null, null, null],
+  ];
+
+  it("leaves a briefing without ranks byte for byte as before (hash pinned from the build before ranks existed)", () => {
+    const f = fixture();
+    for (const p of f.input.maps!.latest.phrases) delete p.ranks;
+    const built = buildBriefing(f.input, f.config);
+    expect(sha256Hex(JSON.stringify(built))).toBe("8cae4f25dba0ae2341259ba23598defc9242d1d4a1e5ad4785453faeb6eff1b8");
+    expect(built.briefing.health.maps!.phrases.some((p) => "ranks" in p)).toBe(false);
+  });
+
+  it("carries the signed-off barber grid to the tile, and only for the phrase that has one", () => {
+    const f = fixture();
+    expect(f.input.maps!.latest.phrases[0]!.ranks).toEqual(barber);
+    const { briefing, flags } = buildBriefing(f.input, f.config);
+    const [first, ...rest] = briefing.health.maps!.phrases;
+    expect(first!.ranks).toEqual(barber);
+    expect(first!.ranks![3]![3]).toBe(1);
+    for (const p of rest) expect(p).not.toHaveProperty("ranks");
+    expect(flags.filter((x) => x.code === "maps-left-out")).toEqual([]);
+  });
+
+  it.each([
+    ["an even size", barber.slice(0, 6).map((r) => r.slice(0, 6)), "odd-sized"],
+    ["a ragged row", barber.map((r, i) => (i === 2 ? r.slice(0, 6) : r)), "not square"],
+    ["a cell past 20", barber.map((r, i) => (i === 0 ? [21, ...r.slice(1)] : r)), "position from 1 to 20"],
+    ["a fraction", barber.map((r, i) => (i === 0 ? [2.5, ...r.slice(1)] : r)), "position from 1 to 20"],
+    ["a top three the count does not have", barber.map((r, i) => (i === 0 ? [2, ...r.slice(1)] : r)), "the count says 1"],
+  ])("leaves off a grid with %s, keeps the count and flags it", (_, ranks, why) => {
+    const f = fixture();
+    f.input.maps!.latest.phrases[0]!.ranks = ranks as (number | null)[][];
+    const { briefing, flags } = buildBriefing(f.input, f.config);
+    expect(briefing.health.maps!.phrases[0]).not.toHaveProperty("ranks");
+    expect(briefing.health.maps!.phrases[0]!.top3).toBe(1);
+    expect(flags.some((x) => x.code === "maps-left-out" && x.message.includes(why))).toBe(true);
+  });
+
+  it("asks for one cell per planned spot", () => {
+    expect(mapsRanksProblem(barber, 25, 1)).toMatch(/49 cells for 25 planned spots/);
+    expect(mapsRanksProblem(barber, 49, 1)).toBeNull();
   });
 });
 

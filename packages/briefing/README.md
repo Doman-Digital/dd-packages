@@ -66,6 +66,23 @@ The hand-written headline, subhead and note must reflect the data available
 for that client. Social data is outside this package's current model; it
 creates no social block when no account data is supplied.
 
+## The Maps grid picture
+
+Each phrase of `RawInput.maps.latest` may carry `ranks`, the grid itself.
+
+- **Layout:** rows run north to south and columns west to east, with the shop in the centre cell.
+- **Cells:** a number is the Maps position at that spot, and null means outside the top 20.
+
+When the grid is valid, it passes through to `health.maps.phrases[i].ranks` for the email to draw. To be valid, it must:
+
+- be square and odd-sized;
+- have one cell per planned spot;
+- hold only whole positions from 1 to 20, or null;
+- agree with the phrase's top-three count.
+
+A grid that fails is left off with a `maps-left-out` flag, and the count still shows. Without `ranks`, the briefing is
+unchanged.
+
 ## The monthly scorecard
 
 `RawInput.scorecard` is optional. Without it, a briefing builds byte for byte as
