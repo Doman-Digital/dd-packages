@@ -1,12 +1,12 @@
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
-// The same test files as vitest.config.ts, run inside workerd. The package is
-// web-platform-only, so a pass here is the proof that it runs in a Worker.
+// The same test files as vitest.config.ts, run inside workerd (the proof that
+// the package runs in a Worker), plus the ones that need a real D1.
 export default defineConfig({
   plugins: [
     cloudflareTest({
-      miniflare: { compatibilityDate: "2026-10-01" },
+      miniflare: { compatibilityDate: "2026-10-01", d1Databases: ["JOURNEYS"] },
     }),
   ],
   test: {

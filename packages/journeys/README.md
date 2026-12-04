@@ -8,11 +8,11 @@ Cookieless site measurement for client sites, as daily totals:
 - taps on call, WhatsApp, directions, book and email
 
 Nothing is stored on the visitor's device and no identifier is created. The
-browser posts to the site's own Worker, which writes one Workers Analytics
-Engine data point per event. A nightly job in dd-netcup-config
-(`client-metrics/journeys.py`) adds them up into
-`<client>/analytics/journeys/<day>.json` in the client's capsule, beside the
-visits series.
+browser posts to the site's own Worker, which adds one to a daily total in the
+site's own D1 database. No row per event is written. A nightly job in
+dd-netcup-config (`client-metrics/journeys.py`) reads each finished day and
+files it as `<client>/analytics/journeys/<day>.json` in the client's capsule,
+beside the visits series.
 
 ## Wiring a site
 
@@ -41,17 +41,18 @@ Pass `bookLinks` when the booking service is not in the default list.
 import { ENDPOINT } from "@domandigital/journeys";
 import { handleJourney } from "@domandigital/journeys/worker";
 
-if (pathname === ENDPOINT) return handleJourney(request, env.JOURNEYS, { site: "<registry slug>", hosts: ["www.example.co.uk"] });
+if (pathname === ENDPOINT) return handleJourney(request, env.JOURNEYS, { hosts: ["www.example.co.uk"] });
 ```
+
+`GET` on the same path must reach the handler too: it is how the day is read.
 
 ```jsonc
-// wrangler.jsonc
-"analytics_engine_datasets": [{ "binding": "JOURNEYS", "dataset": "dd_journeys" }]
+// wrangler.jsonc: a database of its own, never one the site already uses
+"d1_databases": [{ "binding": "JOURNEYS", "database_name": "dd-journeys-<slug>", "database_id": "<from wrangler d1 create>" }]
 ```
 
-Before the first deploy, check the account can use Analytics Engine: a
-`SHOW TABLES` query to its SQL API should answer 200. An account that answers
-403 may need Analytics Engine switched on in the dashboard first.
+Create it once with `wrangler d1 create dd-journeys-<slug>` on the client's
+account. The first event makes the table, so there is no migration.
 
 **3. Registry**: give the client `journeys: { since: <first live day> }` in
 dd-repo-registry, so the nightly job reads it and goes red when it stops.
@@ -71,10 +72,38 @@ since 5 February 2026 under SI 2026/82). That needs all of:
 - adverts are left out: a paid arrival is `other` and its tag is dropped. Ad
   performance needs consent
 
-Cloudflare keeps the individual rows for three months; we keep daily totals.
+What is kept, for the notice to say:
+
+- daily totals in the site's database, with no row per visit
+- Cloudflare's D1 keeps a recovery history (7 days on the Free plan, 30 on
+  Paid) from which totals can be restored to an earlier minute
+- if the Worker has observability on, Cloudflare logs each request, this path
+  included, for 3 days (Free) or 7 (Paid)
+
 Cloudflare receives the visitor's IP address to answer the request, so the
-notice names Cloudflare as processor. This package writes no IP address, user
-agent, cookie or query string.
+notice names Cloudflare as processor. This package stores no IP address, user
+agent, cookie or query string. The notice is the client's statement as
+controller, so the client agrees its wording.
+
+## The cap and the shared allowance
+
+On the Free plan D1 allows 100,000 rows written a day, and its documentation
+speaks of the limit as the account's: once spent, queries fail until 00:00 UTC,
+including those of the site's other databases (a booking system, say). One
+counted event writes two rows. Counting stops at `dailyCap` (5,000 events a
+day by default), so one site's counter writes at most 10,000 rows, and the
+day's file says `capped`. The cap is kept in the database, so it holds across
+Cloudflare's locations. Give an account hosting several sites a smaller cap.
+
+## Reading a day
+
+`GET /api/j?day=YYYY-MM-DD` answers a finished UTC day as
+`{version, day, capped, rows}` to a request signed with Doman Digital's Ed25519
+key: `Authorization: DD-Journeys t=<seconds>,sig=<base64>` over
+`dd-journeys:1`, the host, the day and the time, one a line. The package holds
+the public half, so a site needs no secret, and no token that could read the
+account's other databases is needed. The private half is `JOURNEYS_READ_KEY` in
+Doppler `dd-workers/prd`.
 
 ## Link tags
 
@@ -97,4 +126,5 @@ what is wrong:
 - A reload or back step is not counted again.
 - Counts are attempts. Delivery and outcomes are counted by the form handlers.
 - Anyone can post to a public endpoint with a forged header. The figures guide
-  improvements; nothing is billed or paid from them.
+  improvements; nothing is billed or paid from them. A flood can fill a day's
+  cap, which the `capped` flag shows.

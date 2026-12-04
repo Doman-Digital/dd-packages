@@ -1,23 +1,43 @@
 /**
  * What the browser sends, what the Worker stores and what the nightly reader
- * counts. The reader is `client-metrics/journeys.py` in dd-netcup-config: a
- * change to the blob order here needs a new SCHEMA value and a change there.
+ * reads. The reader is `client-metrics/journeys.py` in dd-netcup-config: a
+ * change to a day's answer needs a new READ_VERSION and a change there.
  */
 
 /** The same-origin path the browser posts to. Under `/api/` so a static-asset Worker already runs for it. */
 export const ENDPOINT = "/api/j";
 
-/** The wrangler binding name and Analytics Engine dataset every site uses. */
+/** The wrangler binding name every site uses, and the start of its D1 database's name. */
 export const BINDING = "JOURNEYS";
-export const DATASET = "dd_journeys";
+export const DATABASE = "dd-journeys";
 
 /**
- * Data point layout: `index1` is the registry client slug;
- * blob1 schema, blob2 kind, blob3 page, blob4 detail (previous same-site page
- * for a view, tap kind for a tap, form name for a form event), blob5 source,
- * blob6 `utm_source/utm_medium/utm_campaign`; double1 is 1.
+ * Events counted per UTC day before a site stops. One event writes two rows, so
+ * this is at most 10,000 rows of D1's 100,000 a day on the Free plan, which the
+ * site's other databases share.
  */
-export const SCHEMA = "1";
+export const DAILY_CAP = 5000;
+
+/** The public half of the key Doman Digital's nightly reader signs with (private half: Doppler, `JOURNEYS_READ_KEY`). */
+export const READ_PUBLIC_KEY = "PEgqKaOcqUsPBEdGp96zoJddqSQKkByI/rNXfZJX0mo=";
+/** First line of what the reader signs; then the host, the day and the time in seconds. */
+export const READ_SCHEME = "dd-journeys:1";
+/** The shape of a day's answer: `{version, day, capped, rows: Total[]}`. */
+export const READ_VERSION = 1;
+
+/**
+ * One daily total, as stored and as read. `detail` is the previous same-site
+ * page for a view, the tap kind for a tap, the form name for a form event;
+ * `tag` is `utm_source/utm_medium/utm_campaign`.
+ */
+export interface Total {
+  kind: string;
+  page: string;
+  detail: string;
+  source: string;
+  tag: string;
+  n: number;
+}
 
 export const KINDS = ["view", "tap", "form_start", "form_send"] as const;
 export type Kind = (typeof KINDS)[number];
