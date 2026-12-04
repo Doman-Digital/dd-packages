@@ -115,6 +115,16 @@ across two sends. Search under 100 impressions or 10 clicks is a sentence, not
 numbers, and our own name never appears in top searches. Zero visits beside
 real Google clicks holds the visits tile back and raises a tracking check.
 
+**Maps.** `RawInput.maps` carries the latest Maps rank grid and the one before
+it (`{ latest, previous? }`, DOM-19117). Each phrase reads "you show in Google's
+top three on the map at 3 of 49 spots around your shop", with the change since
+the earlier grid only when both grids have the same shape and measured the same
+number of spots. Spots with no answer are left out of the count, a phrase with
+none is left off, and a grid more than 45 days old at the send leaves the tile
+out with a `maps-left-out` flag for the preview. A previous nought reads "none",
+and a change of one spot (`MAPS_NOISE_SPOTS`) reads "about the same": two grids
+run on the same day differed by that much.
+
 **Track record.** Off unless `trackRecordEnabled` is set, and then only with
 `trackRecordMinMonths` full months of joined-up data (default 1). Measured
 outcomes only: uptime checks, a speed band change, verified orders once sales
