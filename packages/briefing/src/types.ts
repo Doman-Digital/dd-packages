@@ -174,7 +174,12 @@ export type ScorecardAction = {
    * because the label carries the "we": "Find out why directions and taps fell, then report back."
    */
   text: string;
-  /** The briefing's one ask. At most one action in a scorecard carries a button; it opens the approval page. */
+  /**
+   * The briefing's one ask, by name (for example "review-replies"). A config never carries the link: the relay mints the
+   * signed approval link at render time (coordinator ruling, 4 December 2026). At most one action in a scorecard is an ask.
+   */
+  ask?: string;
+  /** The ask's button once the relay has minted its link. Counts as the ask, like `ask`. */
   button?: Action;
 };
 

@@ -651,10 +651,7 @@
             {
               "owner": "together",
               "text": "We write replies to the 169 reviews with no reply yet. You post them, as before.",
-              "button": {
-                "label": "Yes, start",
-                "url": "https://review.example/approve/client-08-review-replies"
-              }
+              "ask": "review-replies"
             }
           ]
         },

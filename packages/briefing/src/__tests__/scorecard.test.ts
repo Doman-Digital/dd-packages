@@ -3,7 +3,7 @@ import { buildBriefing, BriefingLintError } from "../build";
 import { sha256Hex } from "../hash";
 import { lintBriefing, readableFields } from "../lint";
 import { mapsRanksProblem } from "../maps";
-import { lintScorecard, tileArrow, tileFalling, tileNeedsAction, tileTrend } from "../scorecard";
+import { isAsk, lintScorecard, tileArrow, tileFalling, tileNeedsAction, tileTrend } from "../scorecard";
 import type { ClientConfig, RawInput, Scorecard, ScorecardTile } from "../types";
 import client01 from "./fixtures/all-clients/client-01.json";
 import november from "./fixtures/scorecard/client-08-november.json";
@@ -67,9 +67,9 @@ describe("the signed-off November fixture", () => {
     expect(tileTrend(tiles.get("bookings")!)).toBeNull();
   });
 
-  it("has one ask, on the review replies", () => {
-    const asks = fixture().input.scorecard!.tiles.flatMap((t) => t.actions.filter((a) => a.button).map((a) => ({ id: t.id, owner: a.owner })));
-    expect(asks).toEqual([{ id: "reviews-unreplied", owner: "together" }]);
+  it("has one ask, on the review replies, by name: the relay mints its link", () => {
+    const asks = fixture().input.scorecard!.tiles.flatMap((t) => t.actions.filter(isAsk).map((a) => ({ id: t.id, owner: a.owner, ask: a.ask, button: a.button })));
+    expect(asks).toEqual([{ id: "reviews-unreplied", owner: "together", ask: "review-replies", button: undefined }]);
   });
 
   it("keeps rankings starting until the position check passes (DOM-19165 item 0)", () => {
@@ -82,7 +82,9 @@ describe("the signed-off November fixture", () => {
     // copy-ok: the em dash and the jargon are the point; the gate must refuse them.
     f.input.scorecard!.tiles[0]!.actions[0]!.text = "We deploy a fix — then report back.";
     expect(() => buildBriefing(f.input, f.config)).toThrow(BriefingLintError);
-    const { briefing } = buildBriefing(fixture().input, fixture().config);
+    const f2 = fixture();
+    f2.input.scorecard!.tiles[9]!.actions[0]!.button = { label: "Yes, start", url: "https://review.example/approve/a" };
+    const { briefing } = buildBriefing(f2.input, f2.config);
     expect(readableFields(briefing).some(([field]) => field === "scorecard.tiles[9].actions[0].button.label")).toBe(true);
   });
 
@@ -107,6 +109,10 @@ describe("the Maps grid picture (ranks)", () => {
   it("leaves a briefing without ranks byte for byte as before (hash pinned from the build before ranks existed)", () => {
     const f = fixture();
     for (const p of f.input.maps!.latest.phrases) delete p.ranks;
+    // The pin was taken when the fixture's ask was a button; put that action back exactly as it was.
+    const ask = f.input.scorecard!.tiles.find((t) => t.id === "reviews-unreplied")!.actions[0]!;
+    delete ask.ask;
+    ask.button = { label: "Yes, start", url: "https://review.example/approve/client-08-review-replies" };
     const built = buildBriefing(f.input, f.config);
     expect(sha256Hex(JSON.stringify(built))).toBe("8cae4f25dba0ae2341259ba23598defc9242d1d4a1e5ad4785453faeb6eff1b8");
     expect(built.briefing.health.maps!.phrases.some((p) => "ranks" in p)).toBe(false);
@@ -224,6 +230,15 @@ describe("lintScorecard", () => {
     const a = measured({ id: "a", value: 1, previous: null, actions: [{ owner: "together", text: "We write the replies. You post them.", button }] });
     const b = measured({ id: "b", value: 1, previous: null, actions: [{ owner: "you", text: "Add five photos.", button }] });
     expect(rules(card([a, b], { lead: ["a"] }))).toEqual(["scorecard-one-ask"]);
+  });
+
+  it("counts a named ask as the ask, alone or beside a button", () => {
+    const named = (id: string, ask: string) => measured({ id, value: 1, previous: null, actions: [{ owner: "together", text: "We write the replies. You post them.", ask }] });
+    expect(rules(card([named("a", "review-replies")]))).toEqual([]);
+    expect(rules(card([named("a", "review-replies"), named("b", "photos")], { lead: ["a"] }))).toEqual(["scorecard-one-ask"]);
+    const button = measured({ id: "b", value: 1, previous: null, actions: [{ owner: "you", text: "Add five photos.", button: { label: "Yes", url: "https://review.example/x" } }] });
+    expect(rules(card([named("a", "review-replies"), button], { lead: ["a"] }))).toEqual(["scorecard-one-ask"]);
+    expect(rules(card([named("a", "Review Replies")]))).toEqual(["scorecard-tile"]);
   });
 
   it("checks the lead: one to three tiles on this scorecard, each once", () => {

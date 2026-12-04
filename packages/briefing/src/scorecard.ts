@@ -5,7 +5,7 @@
  */
 
 import type { LintFinding } from "./lint";
-import type { Scorecard, ScorecardTile } from "./types";
+import type { Scorecard, ScorecardAction, ScorecardTile } from "./types";
 
 /**
  * A move smaller than both of these is "flat": no arrow either way. 10% of the earlier figure, and never fewer than 3, so
@@ -55,6 +55,11 @@ export function tileNeedsAction(tile: ScorecardTile): boolean {
 
 const TILE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** The one ask: named by the config (`ask`) or with its minted button (`button`). */
+export function isAsk(a: ScorecardAction): boolean {
+  return a.ask !== undefined || a.button !== undefined;
+}
+
 /** Every client-readable string on a scorecard, by field. */
 export function scorecardFields(s: Scorecard): [string, string][] {
   const f: [string, string][] = [];
@@ -95,10 +100,11 @@ export function lintScorecard(s: Scorecard): LintFinding[] {
     }
     t.actions.forEach((a, j) => {
       if (!a.text.trim()) out.push({ rule: "scorecard-tile", field: `${at}.actions[${j}].text`, match: "", message: "An action says what happens, in one sentence." });
+      if (a.ask !== undefined && !TILE_ID.test(a.ask)) out.push({ rule: "scorecard-tile", field: `${at}.actions[${j}].ask`, match: a.ask, message: "An ask is named in kebab-case, for example review-replies." });
     });
   });
-  const buttons = s.tiles.flatMap((t) => t.actions.filter((a) => a.button));
-  if (buttons.length > 1) out.push({ rule: "scorecard-one-ask", field: "scorecard.tiles", match: String(buttons.length), message: "One ask: at most one action carries a button." });
+  const asks = s.tiles.flatMap((t) => t.actions.filter(isAsk));
+  if (asks.length > 1) out.push({ rule: "scorecard-one-ask", field: "scorecard.tiles", match: String(asks.length), message: "One ask: at most one action is an ask (an ask name or a button)." });
   if (!s.lead.length || s.lead.length > MAX_LEAD_TILES) out.push({ rule: "scorecard-lead", field: "scorecard.lead", match: String(s.lead.length), message: `One to ${MAX_LEAD_TILES} big numbers lead the email.` });
   if (new Set(s.lead).size !== s.lead.length) out.push({ rule: "scorecard-lead", field: "scorecard.lead", match: s.lead.join(", "), message: "A tile leads once." });
   for (const id of s.lead) {

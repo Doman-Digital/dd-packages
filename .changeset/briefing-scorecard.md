@@ -9,7 +9,8 @@ builds exactly as before.
 
 Each tile has a value, last month's figure, the days each covers (`previousDaysCovered` is required whenever there is a
 previous figure), a `measured | starting` status with a starts-when line, and `actions[]` owned by `us | together | you`.
-An `us` action starts with the verb, because the label "We do" carries the "we".
+An `us` action starts with the verb, because the label "We do" carries the "we". The one ask is named with `ask` (for
+example `review-replies`): a config never carries the link, which the relay mints at render time.
 
 `tileArrow` is the arrow the email draws, on any move. `tileTrend` and `tileFalling` decide whether a move is beyond the
 noise and so needs an action. Neither gives a result when the months cover different days.
