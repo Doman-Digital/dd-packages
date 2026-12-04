@@ -125,14 +125,28 @@ export type MapsGrid = {
   points: number;
   /** For kind "towns": the towns, in the client's words. */
   towns?: string[];
-  phrases: { phrase: string; answered: number; top3: number }[];
+  phrases: { phrase: string; answered: number; top3: number; ranks?: MapsRanks }[];
 };
+
+/**
+ * The grid itself, for the picture (DOM-19274): rows north to south, columns west to east, the shop in the centre cell.
+ * A number is the Maps position at that spot; null is outside the top 20. Square and odd-sized, one cell per spot.
+ */
+export type MapsRanks = (number | null)[][];
 
 /** `previous` is the newest earlier grid, when there is one; the build compares only like with like. */
 export type MapsInput = { latest: MapsGrid; previous?: MapsGrid };
 
 /** One phrase on the Maps tile. `was` is present only when the earlier grid can be compared fairly. */
-export type MapsPhrase = { phrase: string; top3: number; spots: number; was?: number; line: string };
+export type MapsPhrase = {
+  phrase: string;
+  top3: number;
+  spots: number;
+  was?: number;
+  line: string;
+  /** Present only when the input carried a valid grid for this phrase (mapsRanksProblem); the email draws it. */
+  ranks?: MapsRanks;
+};
 
 export type Maps = {
   date: string;
@@ -144,6 +158,78 @@ export type Maps = {
   smallPrint: string;
   /** One sentence on what helps a business show higher on the map. */
   helps: string;
+};
+
+/**
+ * Who carries out a next step on a scorecard tile (founder rule, 2 December 2026: every weak result says what happens next).
+ * "us": what we will do. "together": what we will help the client with. "you": what we advise the client to do.
+ */
+export type ScorecardOwner = "us" | "together" | "you";
+
+/** One next step, drawn from the client's own evidence, never stock advice. */
+export type ScorecardAction = {
+  owner: ScorecardOwner;
+  /**
+   * One sentence the client reads after the owner's label ("We do", "Together", "You"). For "us" it starts with the verb,
+   * because the label carries the "we": "Find out why directions and taps fell, then report back."
+   */
+  text: string;
+  /**
+   * The briefing's one ask, by name (for example "review-replies"). A config never carries the link: the relay mints the
+   * signed approval link at render time (coordinator ruling, 4 December 2026). At most one action in a scorecard is an ask.
+   */
+  ask?: string;
+  /** The ask's button once the relay has minted its link. Counts as the ask, like `ask`. */
+  button?: Action;
+};
+
+/** "measured": the figure is read. "starting": the reader is not live yet, and the tile shows `startsWhen` instead of a number. */
+export type ScorecardTileStatus = "measured" | "starting";
+
+/**
+ * One tile of the monthly scorecard (the briefing standard, DOM-19095, signed off 4 December 2026). `id` is a row of the tile
+ * catalogue, `briefing-tiles` in dd-repo-registry measurement-fields.yaml, which holds the owner question, source, unit and
+ * which clients the tile is for. The reader fills the figures; the render draws them.
+ */
+export type ScorecardTile = {
+  /** The catalogue row, kebab-case, for example "gbp-directions". */
+  id: string;
+  /** What the client reads next to the number, 5 words or so: "asked Google for directions". */
+  label: string;
+  status: ScorecardTileStatus;
+  /** This month's figure. Null while the tile is starting. */
+  value: number | null;
+  /** The figure for the same days of the month before. Null when there is no fair comparison: never a zero. */
+  previous: number | null;
+  /** How many days `value` covers, for example 28 for 1 to 28 November. Null while starting. */
+  daysCovered: number | null;
+  /** How many days `previous` covers. Required whenever `previous` is set; a different count means no comparison, so no arrow. */
+  previousDaysCovered?: number | null;
+  /** Which way is good. Default "higher"; a position on Google is better lower. */
+  better?: "higher" | "lower";
+  unit?: "count" | "percent" | "score" | "position";
+  /** One plain sentence on what the number means for the client. */
+  line?: string;
+  /** Required while starting: what has to happen before the number shows, in the client's words. */
+  startsWhen?: string;
+  /** Why the reader judged a result poor although it did not fall (169 reviews waiting for a reply). For the founder's preview. */
+  weak?: string;
+  /** What happens next. Lint fails a falling or weak tile with none. */
+  actions: ScorecardAction[];
+};
+
+/**
+ * The monthly scorecard. Optional on the input: a briefing built without one is byte-for-byte what it was before.
+ * `lead` names the three big numbers, chosen by the owner's goal (dd-repo-registry `services.briefing.owner_goal`).
+ */
+export type Scorecard = {
+  /** The owner's goal, as confirmed by the founder. */
+  ownerGoal: string;
+  /** The days compared, YYYY-MM-DD: like for like, for example 1 to 28 November against 1 to 28 October. */
+  window: { start: string; end: string; previousStart?: string; previousEnd?: string };
+  /** One to three tiles, each named by its id, in the order the email shows them. */
+  lead: string[];
+  tiles: ScorecardTile[];
 };
 
 export type TrackRecord = {
@@ -177,6 +263,8 @@ export type Briefing = {
   maintenanceLine: string;
   health: { uptime: Uptime; speed?: Speed; search: Search; visits?: Visits; maps?: Maps };
   trackRecord?: TrackRecord;
+  /** Present only when the input carried one (the briefing standard, DOM-19274). */
+  scorecard?: Scorecard;
   note: string;
   urls: { log: string; webView: string };
   /** The order the template renders sections in. Needs you is never pushed down. */
@@ -317,6 +405,8 @@ export type RawInput = {
   ledger?: LedgerEntry[];
   /** The latest Maps rank grid and the one before it (DOM-19117). Absent: no Maps tile. */
   maps?: MapsInput;
+  /** The monthly scorecard (DOM-19274). Absent: the briefing builds exactly as before. */
+  scorecard?: Scorecard;
 };
 
 export type ApprovalConfig = {

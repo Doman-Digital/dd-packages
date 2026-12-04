@@ -149,6 +149,9 @@ export function buildBriefing(input: SparseRawInput, config: ClientConfig): Spar
       ...(mapsResult.maps ? { maps: mapsResult.maps } : {}),
     },
     ...(trackRecord ? { trackRecord } : {}),
+    // The scorecard (DOM-19274) passes through as the reader built it, and only when it is there, so an input without one
+    // builds byte for byte as before. The copy gate below checks its text and its rules.
+    ...(input.scorecard ? { scorecard: structuredClone(input.scorecard) } : {}),
     note: config.note.trim(),
     urls: config.urls,
     sections: [],

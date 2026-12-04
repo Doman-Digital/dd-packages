@@ -74,6 +74,27 @@ export function mapsLine(p: Omit<MapsPhrase, "line">, area: string, when?: strin
   return `For '${p.phrase}', ${where}${change}.`;
 }
 
+/** Positions beyond this are not recorded: a cell past the top 20 is null. */
+export const MAPS_RANK_MAX = 20;
+
+/**
+ * Why a phrase's grid cannot be drawn, or null when it can. The grid is square and odd-sized, so the shop sits in the centre
+ * cell; it has one cell per planned spot; each cell is a whole position from 1 to 20, or null; and its top-three cells agree
+ * with the phrase's count, so the picture never contradicts the sentence beside it.
+ */
+export function mapsRanksProblem(ranks: unknown, points: number, top3: number): string | null {
+  if (!Array.isArray(ranks) || !ranks.length) return "it is not a list of rows";
+  const n = ranks.length;
+  if (n % 2 === 0) return `it has ${n} rows; a grid is odd-sized, with the shop in the centre`;
+  if (!ranks.every((row) => Array.isArray(row) && row.length === n)) return `it is not square (${n} rows of ${n})`;
+  if (n * n !== points) return `it has ${n * n} cells for ${points} planned spots`;
+  const cells = (ranks as unknown[][]).flat();
+  if (!cells.every((v) => v === null || (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= MAPS_RANK_MAX))) return `a cell is not a position from 1 to ${MAPS_RANK_MAX} or null`;
+  const inTop3 = cells.filter((v) => v !== null && (v as number) <= 3).length;
+  if (inTop3 !== top3) return `it shows the top three at ${inTop3} spots, and the count says ${top3}`;
+  return null;
+}
+
 export function mapsSummary(input: MapsInput | undefined, sendAt: string): MapsResult {
   if (!input?.latest) return { flags: [] };
   const g = input.latest;
@@ -95,7 +116,10 @@ export function mapsSummary(input: MapsInput | undefined, sendAt: string): MapsR
     if (!ok) { unanswered.push(x.phrase); continue; }
     const was = earlier(input, x.phrase, x.answered);
     const p = { phrase: x.phrase, top3: x.top3, spots: x.answered, ...(was !== undefined ? { was } : {}) };
-    phrases.push({ ...p, line: mapsLine(p, area, when) });
+    // The grid picture is optional (DOM-19274). A grid that cannot be drawn is left off with a flag; the count still shows.
+    const problem = x.ranks === undefined ? null : mapsRanksProblem(x.ranks, g.points, x.top3);
+    if (problem) flags.push({ code: "maps-left-out", message: `Maps grid picture for "${x.phrase}" left off: ${problem}.` });
+    phrases.push({ ...p, line: mapsLine(p, area, when), ...(x.ranks !== undefined && !problem ? { ranks: x.ranks.map((row) => [...row]) } : {}) });
   }
   if (unanswered.length) flags.push({ code: "maps-left-out", message: `Maps tile: no measured spot for ${unanswered.map((p) => `"${p}"`).join(", ")}, so ${unanswered.length === 1 ? "it is" : "they are"} left off.` });
   if (!phrases.length) return { flags: [...flags, { code: "maps-left-out", message: "Maps tile left out: no phrase had a measured spot." }] };
