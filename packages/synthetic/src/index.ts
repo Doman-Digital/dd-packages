@@ -49,6 +49,9 @@ export type { TurnstileOutcome, TurnstileCheckResult, TurnstileCheckOptions } fr
 export { DEFAULT_ENDPOINT, BEACON_PATH, RECEIPT_PATH, BEACON_CODES, resetRejectBeaconThrottle, sendBeacon, sendPurgeReceipt } from "./beacon";
 export type { BeaconCode, BeaconEvent, PurgeReceipt, ReporterOptions } from "./beacon";
 
+export { MARK_ENDPOINT, ENQUIRY_SOURCES, enquiryNotice } from "./enquiry";
+export type { EnquirySource, EnquiryNotice, EnquiryNoticeOptions } from "./enquiry";
+
 export { REDACTED, scrubHeaders, scrubText, scrubSentryEvent } from "./scrub";
 
 export { fakeResend, memoryStore, parseCanary, canaryRows } from "./fake-resend";
