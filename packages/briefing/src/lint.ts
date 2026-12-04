@@ -5,6 +5,7 @@
  */
 
 import { findDates, mentionOf, sameDate, type DateMention } from "./dates";
+import { lintScorecard, scorecardFields } from "./scorecard";
 import { headlineReferencesApprovals, MILESTONE_LABELS, NOTHING_NEEDED } from "./status";
 import type { SparseBriefing } from "./types";
 
@@ -20,7 +21,13 @@ export type LintRule =
   | "headline-specific"
   | "headline-approvals"
   | "nothing-needed"
-  | "empty";
+  | "empty"
+  | "scorecard-tile"
+  | "scorecard-starting"
+  | "scorecard-measured"
+  | "scorecard-no-action"
+  | "scorecard-one-ask"
+  | "scorecard-lead";
 
 export type LintFinding = { rule: LintRule; field: string; match: string; message: string };
 
@@ -185,6 +192,7 @@ export function readableFields(b: SparseBriefing): [string, string][] {
     f.push(["health.maps.meaning", h.maps.meaning], ["health.maps.smallPrint", h.maps.smallPrint], ["health.maps.helps", h.maps.helps]);
   }
   if (b.trackRecord) f.push(["trackRecord.line", b.trackRecord.line]);
+  if (b.scorecard) f.push(...scorecardFields(b.scorecard));
   return f.filter(([, v]) => v !== "");
 }
 
@@ -257,6 +265,8 @@ export function lintBriefing(b: SparseBriefing, options: { allowedTerms?: string
       }
     }
   }
+
+  if (b.scorecard) out.push(...lintScorecard(b.scorecard));
 
   const allowedLabels: readonly string[] = ALLOWED_STATUS_LABELS;
   for (const [i, m] of (b.launch?.milestones ?? []).entries()) {

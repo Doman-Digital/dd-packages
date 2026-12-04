@@ -66,6 +66,31 @@ The hand-written headline, subhead and note must reflect the data available
 for that client. Social data is outside this package's current model; it
 creates no social block when no account data is supplied.
 
+## The monthly scorecard
+
+`RawInput.scorecard` is optional. Without it, a briefing builds byte for byte as
+before. With it, `briefing.scorecard` carries the reader's tiles unchanged and the
+copy gate checks them.
+
+- **Tiles.** Each tile has an `id` (a row of `briefing-tiles` in dd-repo-registry
+  `measurement-fields.yaml`), a `label`, `value`, `previous` and `daysCovered`.
+- **Status.** A tile is `measured` or `starting`. A starting tile has no number
+  and says `startsWhen`.
+- **Actions.** Each tile has `actions[]`, and each action is owned by `us`,
+  `together` or `you`.
+- **One ask.** At most one action carries a `button`.
+- **Lead.** `lead` names the one to three big numbers, chosen by the owner's goal.
+
+`tileTrend` gives `up`, `down` or `flat`. A move smaller than 10% of last month,
+and never fewer than 3, is flat. It gives null when the comparison would be
+unfair: the earlier figure is missing, or the two months cover different days.
+
+`tileFalling` reads a position the right way round, because lower is better.
+
+The copy gate fails a falling tile, or one the reader marked `weak`, when its
+`actions[]` is empty. The fixture `src/__tests__/fixtures/scorecard/client-08-november.json`
+is the signed-off November mock in this shape, with identities redacted.
+
 ## The rules
 
 **Classify.** Each merged PR becomes *needs you*, *live*, *ready* or

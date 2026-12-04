@@ -1,0 +1,98 @@
+/**
+ * The monthly scorecard (the briefing standard, DOM-19095; contract DOM-19274). Pure checks on a reader's scorecard: which
+ * way a tile moved, whether it fell, and the structural rules the copy gate adds. The copy rules (jargon, em dashes and the
+ * rest) run over the tile text through `readableFields` in lint.ts.
+ */
+
+import type { LintFinding } from "./lint";
+import type { Scorecard, ScorecardTile } from "./types";
+
+/**
+ * A move smaller than both of these is "flat": no arrow either way. 10% of the earlier figure, and never fewer than 3, so
+ * 26 to 24 direction requests is flat and 166 to 135 is down (the founder's November drafts, 4 December 2026).
+ */
+export const TREND_FLAT_SHARE = 0.1;
+export const TREND_FLAT_MIN = 3;
+
+/** At most this many big numbers lead the email. */
+export const MAX_LEAD_TILES = 3;
+
+export type TileTrend = "up" | "down" | "flat";
+
+/**
+ * Which way a tile moved, or null when there is no fair comparison: the tile is starting, either figure is missing, or the
+ * two figures cover a different number of days (a month whose last days have not arrived is never a drop).
+ */
+export function tileTrend(tile: Pick<ScorecardTile, "status" | "value" | "previous" | "daysCovered" | "previousDaysCovered">): TileTrend | null {
+  if (tile.status !== "measured" || tile.value === null || tile.previous === null) return null;
+  if (tile.previousDaysCovered != null && tile.daysCovered != null && tile.previousDaysCovered !== tile.daysCovered) return null;
+  const delta = tile.value - tile.previous;
+  if (Math.abs(delta) < Math.max(TREND_FLAT_MIN, TREND_FLAT_SHARE * Math.abs(tile.previous))) return "flat";
+  return delta > 0 ? "up" : "down";
+}
+
+/** True when the tile moved the wrong way for the client: down, or up where lower is better (a position on Google). */
+export function tileFalling(tile: ScorecardTile): boolean {
+  const trend = tileTrend(tile);
+  if (trend === null || trend === "flat") return false;
+  return trend === ((tile.better ?? "higher") === "higher" ? "down" : "up");
+}
+
+/** Falling, or judged weak by the reader. Either needs at least one action. */
+export function tileNeedsAction(tile: ScorecardTile): boolean {
+  return tileFalling(tile) || !!tile.weak?.trim();
+}
+
+const TILE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Every client-readable string on a scorecard, by field. */
+export function scorecardFields(s: Scorecard): [string, string][] {
+  const f: [string, string][] = [];
+  s.tiles.forEach((t, i) => {
+    f.push([`scorecard.tiles[${i}].label`, t.label]);
+    if (t.line) f.push([`scorecard.tiles[${i}].line`, t.line]);
+    if (t.startsWhen) f.push([`scorecard.tiles[${i}].startsWhen`, t.startsWhen]);
+    t.actions.forEach((a, j) => {
+      f.push([`scorecard.tiles[${i}].actions[${j}].text`, a.text]);
+      if (a.button) f.push([`scorecard.tiles[${i}].actions[${j}].button.label`, a.button.label]);
+    });
+  });
+  return f;
+}
+
+/** The scorecard's structural rules. Each finding fails the build, like every other copy-gate finding. */
+export function lintScorecard(s: Scorecard): LintFinding[] {
+  const out: LintFinding[] = [];
+  const seen = new Set<string>();
+  s.tiles.forEach((t, i) => {
+    const at = `scorecard.tiles[${i}]`;
+    if (!TILE_ID.test(t.id)) out.push({ rule: "scorecard-tile", field: `${at}.id`, match: t.id, message: "A tile id is a catalogue row id, kebab-case." });
+    else if (seen.has(t.id)) out.push({ rule: "scorecard-tile", field: `${at}.id`, match: t.id, message: "A tile appears once." });
+    seen.add(t.id);
+    if (!t.label.trim()) out.push({ rule: "scorecard-tile", field: `${at}.label`, match: "", message: "A tile needs a label the client reads." });
+    if (t.status === "starting") {
+      if (!t.startsWhen?.trim()) out.push({ rule: "scorecard-starting", field: `${at}.startsWhen`, match: t.id, message: "A starting tile says what has to happen before its number shows." });
+      if (t.value !== null || t.previous !== null) out.push({ rule: "scorecard-starting", field: `${at}.value`, match: t.id, message: "A starting tile shows no number: value and previous are null." });
+    } else {
+      if (t.value === null || !Number.isFinite(t.value)) out.push({ rule: "scorecard-measured", field: `${at}.value`, match: t.id, message: "A measured tile has a number. Mark it starting until the reader is live." });
+      if (t.previous !== null && !Number.isFinite(t.previous)) out.push({ rule: "scorecard-measured", field: `${at}.previous`, match: t.id, message: "previous is a number, or null when there is no fair comparison." });
+      if (t.daysCovered === null || !Number.isInteger(t.daysCovered) || t.daysCovered < 1) out.push({ rule: "scorecard-measured", field: `${at}.daysCovered`, match: t.id, message: "A measured tile says how many days it covers." });
+    }
+    if (tileNeedsAction(t) && t.actions.length === 0) {
+      const why = tileFalling(t) ? `fell from ${t.previous} to ${t.value}` : `is weak: ${t.weak}`;
+      out.push({ rule: "scorecard-no-action", field: `${at}.actions`, match: t.id, message: `"${t.label}" ${why}, and says nothing about what happens next. Add an action owned by us, together or you, drawn from this client's evidence.` });
+    }
+    t.actions.forEach((a, j) => {
+      if (!a.text.trim()) out.push({ rule: "scorecard-tile", field: `${at}.actions[${j}].text`, match: "", message: "An action says what happens, in one sentence." });
+    });
+  });
+  const buttons = s.tiles.flatMap((t) => t.actions.filter((a) => a.button));
+  if (buttons.length > 1) out.push({ rule: "scorecard-one-ask", field: "scorecard.tiles", match: String(buttons.length), message: "One ask: at most one action carries a button." });
+  if (!s.lead.length || s.lead.length > MAX_LEAD_TILES) out.push({ rule: "scorecard-lead", field: "scorecard.lead", match: String(s.lead.length), message: `One to ${MAX_LEAD_TILES} big numbers lead the email.` });
+  if (new Set(s.lead).size !== s.lead.length) out.push({ rule: "scorecard-lead", field: "scorecard.lead", match: s.lead.join(", "), message: "A tile leads once." });
+  for (const id of s.lead) {
+    if (!seen.has(id)) out.push({ rule: "scorecard-lead", field: "scorecard.lead", match: id, message: `The lead names ${id}, which is not a tile on this scorecard.` });
+  }
+  if (!s.ownerGoal.trim()) out.push({ rule: "scorecard-lead", field: "scorecard.ownerGoal", match: "", message: "The lead numbers follow the owner's goal, so the scorecard carries it." });
+  return out;
+}

@@ -60,6 +60,9 @@ export type { LintFinding, LintRule } from "./lint";
 export { mapsSummary, mapsLine, mapsArea, mapsWhen, MAPS_MAX_AGE_DAYS, MAPS_NOISE_SPOTS, MAPS_HELPS } from "./maps";
 export type { MapsResult } from "./maps";
 
+export { tileTrend, tileFalling, tileNeedsAction, lintScorecard, scorecardFields, TREND_FLAT_SHARE, TREND_FLAT_MIN, MAX_LEAD_TILES } from "./scorecard";
+export type { TileTrend } from "./scorecard";
+
 export { GLOSSARY, speedWords, uptimeHeadline, uptimeMeaning, everyInterval, searchSentence } from "./glossary";
 export type { GlossaryEntry, GlossaryKey } from "./glossary";
 
