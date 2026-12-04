@@ -95,7 +95,7 @@ copy gate checks them.
   and says `startsWhen`.
 - **Actions.** Each tile has `actions[]`, and each action is owned by `us`,
   `together` or `you`.
-- **One ask.** At most one action carries a `button`.
+- **One ask.** At most one action is the ask: it names it with `ask` (kebab-case, such as `review-replies`), or carries the `button` the relay mints at render time.
 - **Lead.** `lead` names the one to three big numbers, chosen by the owner's goal.
 
 `tileTrend` gives `up`, `down` or `flat`. A move smaller than 10% of last month,
