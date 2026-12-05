@@ -72,12 +72,43 @@ export function scorecardFields(s: Scorecard): [string, string][] {
       if (a.button) f.push([`scorecard.tiles[${i}].actions[${j}].button.label`, a.button.label]);
     });
   });
+  const visits = s.details?.visits;
+  if (visits) {
+    for (const group of ["sources", "devices", "pages"] as const) {
+      visits[group].forEach(({ label }, index) => f.push([`scorecard.details.visits.${group}[${index}].label`, label]));
+    }
+  }
   return f;
+}
+
+const wholeCount = (value: number): boolean => Number.isSafeInteger(value) && value >= 0;
+
+function detailFindings(s: Scorecard): LintFinding[] {
+  const findings: LintFinding[] = [];
+  const visits = s.details?.visits;
+  if (visits) {
+    const total = s.tiles.find((tile) => tile.id === "visits" && tile.status === "measured")?.value;
+    for (const group of ["sources", "devices", "pages"] as const) {
+      const counts = visits[group];
+      const sum = counts.reduce((sum, { count }) => sum + count, 0);
+      if (total == null || counts.some(({ label, count }) => !label.trim() || !wholeCount(count)) ||
+          (group === "pages" ? sum > total : sum !== total)) {
+        findings.push({ rule: "scorecard-details", field: `scorecard.details.visits.${group}`, match: "", message: "The breakdown uses the same visits as the report." });
+      }
+    }
+  }
+  const reviews = s.details?.reviews ?? [];
+  if (reviews.some(({ month, count, replied }, index) => !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+      month > s.window.end.slice(0, 7) || (index > 0 && month <= reviews[index - 1]!.month) ||
+      !wholeCount(count) || !wholeCount(replied) || replied > count)) {
+    findings.push({ rule: "scorecard-details", field: "scorecard.details.reviews", match: "", message: "Review counts use one row per month in date order, with replies counted among those reviews." });
+  }
+  return findings;
 }
 
 /** The scorecard's structural rules. Each finding fails the build, like every other copy-gate finding. */
 export function lintScorecard(s: Scorecard): LintFinding[] {
-  const out: LintFinding[] = [];
+  const out = detailFindings(s);
   const seen = new Set<string>();
   s.tiles.forEach((t, i) => {
     const at = `scorecard.tiles[${i}]`;

@@ -218,6 +218,14 @@ export type ScorecardTile = {
   actions: ScorecardAction[];
 };
 
+export type ScorecardVisitCount = { label: string; count: number };
+export type ScorecardDetails = {
+  /** Breakdowns of the same measured visits as the visits tile. Pages can list only the most visited. */
+  visits?: { sources: ScorecardVisitCount[]; devices: ScorecardVisitCount[]; pages: ScorecardVisitCount[] };
+  /** Reviews grouped by the month they were left, with the number that now have a reply. */
+  reviews?: Array<{ month: string; count: number; replied: number }>;
+};
+
 /**
  * The monthly scorecard. Optional on the input: a briefing built without one is byte-for-byte what it was before.
  * `lead` names the three big numbers, chosen by the owner's goal (dd-repo-registry `services.briefing.owner_goal`).
@@ -230,6 +238,7 @@ export type Scorecard = {
   /** One to three tiles, each named by its id, in the order the email shows them. */
   lead: string[];
   tiles: ScorecardTile[];
+  details?: ScorecardDetails;
 };
 
 export type TrackRecord = {

@@ -44,6 +44,24 @@ describe("an input without a scorecard", () => {
 });
 
 describe("the signed-off November fixture", () => {
+  it("carries measured visit and review detail and refuses mismatched counts", () => {
+    const f = fixture();
+    const report = f.input.scorecard!;
+    report.details = {
+      visits: {
+        sources: [{ label: "Instagram", count: 382 }, { label: "Source unknown", count: 1775 }],
+        devices: [{ label: "Phone", count: 1873 }, { label: "Computer or tablet", count: 284 }],
+        pages: [{ label: "Homepage", count: 2063 }],
+      },
+      reviews: [{ month: "2026-11", count: 51, replied: 12 }],
+    };
+    expect(buildBriefing(f.input, f.config).briefing.scorecard!.details).toEqual(report.details);
+    report.details.visits!.sources[0]!.count++;
+    report.details.reviews![0]!.replied = 52;
+    expect(lintScorecard(report).filter(({ rule }) => rule === "scorecard-details").map(({ field }) => field))
+      .toEqual(["scorecard.details.visits.sources", "scorecard.details.reviews"]);
+  });
+
   it("accepts the approved headline when the measured fall is the only news", () => {
     const f = fixture();
     f.input.entries = [];
