@@ -5,7 +5,7 @@
  */
 
 import { findDates, mentionOf, sameDate, type DateMention } from "./dates";
-import { lintScorecard, scorecardFields } from "./scorecard";
+import { lintScorecard, scorecardFields, tileArrow } from "./scorecard";
 import { headlineReferencesApprovals, MILESTONE_LABELS, NOTHING_NEEDED } from "./status";
 import type { SparseBriefing } from "./types";
 
@@ -230,6 +230,10 @@ export function lintDates(fields: [string, string][], launchDate?: string): Lint
 
 const VAGUE = /\b(a better experience|improvements?|various|some updates|lots of|all good|tweaks?|enhancements?)\b/i;
 const DECISION = /\b(decisions?|decide|confirm|approve|choose|sign(?:-| )?off)\b/i;
+const COMPARISONS = [
+  { wording: /\b(fewer|lower|fell|down)\b/i, direction: "down" },
+  { wording: /\b(more|higher|rose|up)\b/i, direction: "up" },
+] as const;
 
 /** A headline names a date, a decision or a change. */
 export function headlineIsSpecific(headline: string, named: string[]): boolean {
@@ -238,6 +242,14 @@ export function headlineIsSpecific(headline: string, named: string[]): boolean {
   const words = new Set(headline.toLowerCase().match(/[a-z]{5,}/g) ?? []);
   const generic = new Set(["about", "website", "update", "updates", "things", "fortnight", "change", "changes", "improve", "improved", "better"]);
   return named.some((n) => (n.toLowerCase().match(/[a-z]{5,}/g) ?? []).some((w) => !generic.has(w) && words.has(w)));
+}
+
+function headlineNamesMeasuredChange(b: SparseBriefing): boolean {
+  return COMPARISONS.some(({ wording, direction }) => {
+    if (!b.scorecard || !wording.test(b.headline)) return false;
+    const labels = b.scorecard.tiles.filter((tile) => tileArrow(tile) === direction).map((tile) => tile.label);
+    return labels.length > 0 && headlineIsSpecific(b.headline, labels);
+  });
 }
 
 export function lintBriefing(b: SparseBriefing, options: { allowedTerms?: string[] } = {}): LintFinding[] {
@@ -250,7 +262,8 @@ export function lintBriefing(b: SparseBriefing, options: { allowedTerms?: string
 
   if (b.headline.trim()) {
     const named = [...b.changes.map((c) => c.title), ...b.approvals.map((a) => a.title), ...(b.launch ? [b.launch.dateLong] : [])];
-    if (!headlineIsSpecific(b.headline, named) || VAGUE.test(b.headline) && !DECISION.test(b.headline) && !findDates(b.headline).length) {
+    const specific = headlineIsSpecific(b.headline, named) || headlineNamesMeasuredChange(b);
+    if (!specific || VAGUE.test(b.headline) && !DECISION.test(b.headline) && !findDates(b.headline).length) {
       out.push({ rule: "headline-specific", field: "headline", match: b.headline, message: "A headline names a date, a decision or a change." });
     }
     if (!headlineReferencesApprovals(b.headline, b.approvals)) {
