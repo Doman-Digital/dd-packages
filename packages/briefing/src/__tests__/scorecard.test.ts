@@ -62,6 +62,15 @@ describe("the signed-off November fixture", () => {
     },
   );
 
+  it("still rejects a decline when the two measurements cover different numbers of days", () => {
+    const f = fixture();
+    f.input.entries = [];
+    f.config.headline = "Fewer directions";
+    const directions = f.input.scorecard!.tiles.find((tile) => tile.id === "gbp-directions")!;
+    directions.previousDaysCovered = directions.daysCovered! - 1;
+    expect(() => buildBriefing(f.input, f.config)).toThrow(/headline-specific/);
+  });
+
   it("builds clean through the copy gate and carries the scorecard as the reader built it", () => {
     const f = fixture();
     const { briefing } = buildBriefing(f.input, f.config);
