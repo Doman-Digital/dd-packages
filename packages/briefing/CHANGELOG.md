@@ -1,5 +1,11 @@
 # @domandigital/briefing
 
+## 0.11.0
+
+### Minor Changes
+
+- 6885886: Carry visit sources, devices, pages and review counts by month in monthly scorecards.
+
 ## 0.10.1
 
 ### Patch Changes
