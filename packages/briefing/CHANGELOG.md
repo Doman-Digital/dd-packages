@@ -1,5 +1,11 @@
 # @domandigital/briefing
 
+## 0.10.1
+
+### Patch Changes
+
+- adfe0e0: Accept scorecard headlines that name a measured change, even when there are no website changes to report.
+
 ## 0.10.0
 
 ### Minor Changes
