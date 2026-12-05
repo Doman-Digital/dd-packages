@@ -27,7 +27,8 @@ export type LintRule =
   | "scorecard-measured"
   | "scorecard-no-action"
   | "scorecard-one-ask"
-  | "scorecard-lead";
+  | "scorecard-lead"
+  | "scorecard-details";
 
 export type LintFinding = { rule: LintRule; field: string; match: string; message: string };
 
