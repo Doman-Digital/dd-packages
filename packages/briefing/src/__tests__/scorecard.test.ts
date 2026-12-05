@@ -44,6 +44,24 @@ describe("an input without a scorecard", () => {
 });
 
 describe("the signed-off November fixture", () => {
+  it("accepts the approved headline when the measured fall is the only news", () => {
+    const f = fixture();
+    f.input.entries = [];
+    const { briefing } = buildBriefing(f.input, f.config);
+    expect(briefing.changes).toEqual([]);
+    expect(briefing.headline).toBe("Quieter November: fewer directions and website taps");
+  });
+
+  it.each(["Quieter November: fewer things", "More directions"])(
+    "still rejects an unsupported headline: %s",
+    (headline) => {
+      const f = fixture();
+      f.input.entries = [];
+      f.config.headline = headline;
+      expect(() => buildBriefing(f.input, f.config)).toThrow(/headline-specific/);
+    },
+  );
+
   it("builds clean through the copy gate and carries the scorecard as the reader built it", () => {
     const f = fixture();
     const { briefing } = buildBriefing(f.input, f.config);
