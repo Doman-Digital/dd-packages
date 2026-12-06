@@ -97,6 +97,33 @@ const { headers, runId } = await sign({
 CSPRNG. It is the replay nonce and goes into the canary address, so every run
 is unique and no idempotency key on the client's side can dedupe one.
 
+## Shared replay record (dd-checks)
+
+A site that takes DD Checks' signed test runs needs a replay guard: a way to
+refuse a run id it has already seen. The usual choice is `upstashReplayGuard`
+in the site's own account. `checksReplayGuard` is the other option: it asks
+DD Checks, which keeps one record for every client, so the site has no store
+of its own to create or lose.
+
+```ts
+import { checksReplayGuard, verify } from "@domandigital/synthetic";
+
+const result = await verify(input, {
+  keys,
+  host, path, contentTypes, modes,
+  replayGuard: checksReplayGuard({ key, client: "example" }),
+});
+```
+
+It sends `POST https://checks.domandigital.co.uk/replay` with `{runId}` in the
+body, signed with the site's own key in mode `beacon`, form `replay`. It
+answers true or false only on a 200 with `{ok: true, first}`. Anything else
+throws: a 401, a 5xx, a timeout (2 seconds by default, set by `timeoutMs`), a
+network error or a body of the wrong shape. `verify` then rejects the test as
+`replay_guard_unavailable`, so a refused test is never taken for a replay and
+is never accepted by mistake. DD Checks can only ever learn the run ids a
+client sends, never a visitor's data.
+
 ## The wire format
 
 Headers: `X-DD-Synth: v1`, `X-DD-Synth-Kid`, `-Ts` (unix seconds), `-Run`,

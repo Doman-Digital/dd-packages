@@ -44,6 +44,10 @@ export const GLOSSARY = {
     label: "Visits to your site",
     meaning: "How many separate times someone came to your site.",
   },
+  maps: {
+    label: "Found on Google Maps",
+    meaning: "When someone nearby searches on Google Maps, the top three places are shown first. This counts the spots around you where you are one of those three.",
+  },
 } as const satisfies Record<string, GlossaryEntry>;
 
 export type GlossaryKey = keyof typeof GLOSSARY;

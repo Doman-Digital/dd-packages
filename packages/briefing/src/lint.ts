@@ -5,6 +5,7 @@
  */
 
 import { findDates, mentionOf, sameDate, type DateMention } from "./dates";
+import { lintScorecard, scorecardFields, tileArrow } from "./scorecard";
 import { headlineReferencesApprovals, MILESTONE_LABELS, NOTHING_NEEDED } from "./status";
 import type { SparseBriefing } from "./types";
 
@@ -20,7 +21,14 @@ export type LintRule =
   | "headline-specific"
   | "headline-approvals"
   | "nothing-needed"
-  | "empty";
+  | "empty"
+  | "scorecard-tile"
+  | "scorecard-starting"
+  | "scorecard-measured"
+  | "scorecard-no-action"
+  | "scorecard-one-ask"
+  | "scorecard-lead"
+  | "scorecard-details";
 
 export type LintFinding = { rule: LintRule; field: string; match: string; message: string };
 
@@ -88,6 +96,8 @@ export const JARGON = [
   "availability", "uptime", "impressions",
   "vulnerability", "vulnerabilities", "analytics", "cookie", "cookies", "privacy page", "privacy pages", "page views", "page view",
   "Resend", "Loops", "repo", "repository", "pull request", "Sentry", "Astro", "Next.js", "CDN", "DNS", "API",
+  // The Maps tile (DOM-19117): the supplier's name and our own words for the measurement never reach a client.
+  "DataForSEO", "map pack", "local pack", "rank grid", "SERP", "geogrid",
 ];
 
 /** What to say instead, for the terms a client has asked about. The gate still fails; the hint saves a round trip. */
@@ -104,6 +114,9 @@ export const JARGON_HINTS: Record<string, string> = {
   "privacy pages": "say what is on them, for example \"the pages that explain how we handle visitors' information\"",
   "page views": "say \"visits to your pages\"",
   "page view": "say \"a visit to a page\"",
+  "map pack": "say \"Google's top three on the map\"",
+  "local pack": "say \"Google's top three on the map\"",
+  "rank grid": "say \"the spots we searched from\"",
 };
 
 const FINISHED = /\b(?:done|fixed|complete|completed)\b/i;
@@ -175,7 +188,12 @@ export function readableFields(b: SparseBriefing): [string, string][] {
   if (h.speed) f.push(["health.speed.bandLine", h.speed.bandLine], ["health.speed.headline", h.speed.headline], ["health.speed.meaning", h.speed.meaning], ["health.speed.smallPrint", h.speed.smallPrint]);
   if (h.search?.state === "numbers") f.push(["health.search.line", h.search.line], ["health.search.meaning", h.search.meaning]);
   if (h.search?.state === "low-data") f.push(["health.search.title", h.search.title], ["health.search.sentence", h.search.sentence]);
+  if (h.maps) {
+    h.maps.phrases.forEach((p, i) => f.push([`health.maps.phrases[${i}].line`, p.line]));
+    f.push(["health.maps.meaning", h.maps.meaning], ["health.maps.smallPrint", h.maps.smallPrint], ["health.maps.helps", h.maps.helps]);
+  }
   if (b.trackRecord) f.push(["trackRecord.line", b.trackRecord.line]);
+  if (b.scorecard) f.push(...scorecardFields(b.scorecard));
   return f.filter(([, v]) => v !== "");
 }
 
@@ -213,6 +231,10 @@ export function lintDates(fields: [string, string][], launchDate?: string): Lint
 
 const VAGUE = /\b(a better experience|improvements?|various|some updates|lots of|all good|tweaks?|enhancements?)\b/i;
 const DECISION = /\b(decisions?|decide|confirm|approve|choose|sign(?:-| )?off)\b/i;
+const COMPARISONS = [
+  { wording: /\b(fewer|lower|fell|down)\b/i, direction: "down" },
+  { wording: /\b(more|higher|rose|up)\b/i, direction: "up" },
+] as const;
 
 /** A headline names a date, a decision or a change. */
 export function headlineIsSpecific(headline: string, named: string[]): boolean {
@@ -221,6 +243,14 @@ export function headlineIsSpecific(headline: string, named: string[]): boolean {
   const words = new Set(headline.toLowerCase().match(/[a-z]{5,}/g) ?? []);
   const generic = new Set(["about", "website", "update", "updates", "things", "fortnight", "change", "changes", "improve", "improved", "better"]);
   return named.some((n) => (n.toLowerCase().match(/[a-z]{5,}/g) ?? []).some((w) => !generic.has(w) && words.has(w)));
+}
+
+function headlineNamesMeasuredChange(b: SparseBriefing): boolean {
+  return COMPARISONS.some(({ wording, direction }) => {
+    if (!b.scorecard || !wording.test(b.headline)) return false;
+    const labels = b.scorecard.tiles.filter((tile) => tileArrow(tile) === direction).map((tile) => tile.label);
+    return labels.length > 0 && headlineIsSpecific(b.headline, labels);
+  });
 }
 
 export function lintBriefing(b: SparseBriefing, options: { allowedTerms?: string[] } = {}): LintFinding[] {
@@ -233,7 +263,8 @@ export function lintBriefing(b: SparseBriefing, options: { allowedTerms?: string
 
   if (b.headline.trim()) {
     const named = [...b.changes.map((c) => c.title), ...b.approvals.map((a) => a.title), ...(b.launch ? [b.launch.dateLong] : [])];
-    if (!headlineIsSpecific(b.headline, named) || VAGUE.test(b.headline) && !DECISION.test(b.headline) && !findDates(b.headline).length) {
+    const specific = headlineIsSpecific(b.headline, named) || headlineNamesMeasuredChange(b);
+    if (!specific || VAGUE.test(b.headline) && !DECISION.test(b.headline) && !findDates(b.headline).length) {
       out.push({ rule: "headline-specific", field: "headline", match: b.headline, message: "A headline names a date, a decision or a change." });
     }
     if (!headlineReferencesApprovals(b.headline, b.approvals)) {
@@ -248,6 +279,8 @@ export function lintBriefing(b: SparseBriefing, options: { allowedTerms?: string
       }
     }
   }
+
+  if (b.scorecard) out.push(...lintScorecard(b.scorecard));
 
   const allowedLabels: readonly string[] = ALLOWED_STATUS_LABELS;
   for (const [i, m] of (b.launch?.milestones ?? []).entries()) {

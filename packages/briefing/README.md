@@ -66,6 +66,52 @@ The hand-written headline, subhead and note must reflect the data available
 for that client. Social data is outside this package's current model; it
 creates no social block when no account data is supplied.
 
+## The Maps grid picture
+
+Each phrase of `RawInput.maps.latest` may carry `ranks`, the grid itself.
+
+- **Layout:** rows run north to south and columns west to east, with the shop in the centre cell.
+- **Cells:** a number is the Maps position at that spot, and null means outside the top 20.
+
+When the grid is valid, it passes through to `health.maps.phrases[i].ranks` for the email to draw. To be valid, it must:
+
+- be square and odd-sized;
+- have one cell per planned spot;
+- hold only whole positions from 1 to 20, or null;
+- agree with the phrase's top-three count.
+
+A grid that fails is left off with a `maps-left-out` flag, and the count still shows. Without `ranks`, the briefing is
+unchanged.
+
+## The monthly scorecard
+
+`RawInput.scorecard` is optional. Without it, a briefing builds byte for byte as
+before. With it, `briefing.scorecard` carries the reader's tiles unchanged and the
+copy gate checks them.
+
+- **Tiles.** Each tile has an `id` (a row of `briefing-tiles` in dd-repo-registry
+  `measurement-fields.yaml`), a `label`, `value`, `previous` and `daysCovered`.
+- **Status.** A tile is `measured` or `starting`. A starting tile has no number
+  and says `startsWhen`.
+- **Actions.** Each tile has `actions[]`, and each action is owned by `us`,
+  `together` or `you`.
+- **One ask.** At most one action is the ask: it names it with `ask` (kebab-case, such as `review-replies`), or carries the `button` the relay mints at render time.
+- **Lead.** `lead` names the one to three big numbers, chosen by the owner's goal.
+
+`tileTrend` gives `up`, `down` or `flat`. A move smaller than 10% of last month,
+and never fewer than 3, is flat. It gives null when the comparison would be
+unfair: the earlier figure is missing, or the two months cover different days.
+
+`tileArrow` is the arrow the email draws, on any move, as the signed-off mock
+does. `tileTrend` decides whether a move is beyond the noise. A tile that
+compares with last month must say `previousDaysCovered`.
+
+`tileFalling` reads a position the right way round, because lower is better.
+
+The copy gate fails a falling tile, or one the reader marked `weak`, when its
+`actions[]` is empty. The fixture `src/__tests__/fixtures/scorecard/client-08-november.json`
+is the signed-off November mock in this shape, with identities redacted.
+
 ## The rules
 
 **Classify.** Each merged PR becomes *needs you*, *live*, *ready* or
@@ -114,6 +160,16 @@ once); a change is reported only when it beats the measured spread and held
 across two sends. Search under 100 impressions or 10 clicks is a sentence, not
 numbers, and our own name never appears in top searches. Zero visits beside
 real Google clicks holds the visits tile back and raises a tracking check.
+
+**Maps.** `RawInput.maps` carries the latest Maps rank grid and the one before
+it (`{ latest, previous? }`, DOM-19117). Each phrase reads "you show in Google's
+top three on the map at 3 of 49 spots around your shop", with the change since
+the earlier grid only when both grids have the same shape and measured the same
+number of spots. Spots with no answer are left out of the count, a phrase with
+none is left off, and a grid more than 45 days old at the send leaves the tile
+out with a `maps-left-out` flag for the preview. A previous nought reads "none",
+and a change of one spot (`MAPS_NOISE_SPOTS`) reads "about the same": two grids
+run on the same day differed by that much.
 
 **Track record.** Off unless `trackRecordEnabled` is set, and then only with
 `trackRecordMinMonths` full months of joined-up data (default 1). Measured
