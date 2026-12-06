@@ -253,12 +253,18 @@ function headlineNamesMeasuredChange(b: SparseBriefing): boolean {
   });
 }
 
+/** The visit breakdown's labels come from a closed set the collector writes. "Terms, privacy and cookies" names the legal pages, so the jargon rule lets "cookies" through in those labels and nowhere else. */
+const FIXED_LABEL_TERMS = ["cookie", "cookies"];
+
 export function lintBriefing(b: SparseBriefing, options: { allowedTerms?: string[] } = {}): LintFinding[] {
   const fields = readableFields(b);
   const out: LintFinding[] = [];
   if (!b.headline.trim()) out.push({ rule: "empty", field: "headline", match: "", message: "The headline is hand-written and cannot be empty." });
   if (!b.note.trim()) out.push({ rule: "empty", field: "note", match: "", message: "The personal note is hand-written and cannot be empty." });
-  for (const [field, value] of fields) out.push(...lintText(value, field, options));
+  for (const [field, value] of fields) {
+    const fixedLabel = field.startsWith("scorecard.details.visits.");
+    out.push(...lintText(value, field, fixedLabel ? { ...options, allowedTerms: [...(options.allowedTerms ?? []), ...FIXED_LABEL_TERMS] } : options));
+  }
   out.push(...lintDates(fields, b.launch?.date));
 
   if (b.headline.trim()) {
