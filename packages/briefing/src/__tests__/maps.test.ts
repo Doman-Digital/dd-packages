@@ -94,6 +94,20 @@ describe("Maps tile", () => {
     expect(r.maps?.smallPrint).toBe("We searched Google Maps from 27 spots around Sale, Hale and Altrincham on 1 December.");
   });
 
+  it("keeps public rivals only where a complete shop grid and the comparison agree", () => {
+    const rival = { name: "Local shop", rating: 4.8, reviews: 31, top3: 7 };
+    const phrase = {
+      phrase: "barber", answered: 9, top3: 1,
+      ranks: [[null, 8, null], [null, 2, 6], [null, null, 15]],
+      rivals: [{ ...rival, unused: true }],
+    };
+    const latest: MapsGrid = { ...december, points: 9, phrases: [phrase] };
+    expect(mapsSummary({ latest }, SEND).maps?.phrases[0]?.rivals).toEqual([rival]);
+    expect(mapsSummary({ latest: { ...latest, kind: "towns" } }, SEND).maps?.phrases[0]?.rivals).toBeUndefined();
+    const invalid = { ...latest, phrases: [{ ...phrase, rivals: [{ ...rival, top3: 1 }] }] };
+    expect(mapsSummary({ latest: invalid }, SEND).maps?.phrases[0]?.rivals).toBeUndefined();
+  });
+
   it("every word on the tile passes the copy gate, and the supplier's name would not", () => {
     const m = mapsSummary({ latest: december, previous: november }, SEND).maps!;
     for (const t of [...m.phrases.map((p) => p.line), m.meaning, m.smallPrint, m.helps]) expect(lintText(t, "maps")).toEqual([]);

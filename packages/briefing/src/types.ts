@@ -125,7 +125,7 @@ export type MapsGrid = {
   points: number;
   /** For kind "towns": the towns, in the client's words. */
   towns?: string[];
-  phrases: { phrase: string; answered: number; top3: number; ranks?: MapsRanks }[];
+  phrases: { phrase: string; answered: number; top3: number; ranks?: MapsRanks; rivals?: MapsRival[] }[];
 };
 
 /**
@@ -133,6 +133,9 @@ export type MapsGrid = {
  * A number is the Maps position at that spot; null is outside the top 20. Square and odd-sized, one cell per spot.
  */
 export type MapsRanks = (number | null)[][];
+
+/** A public Google Maps listing ahead of the client at more of the same measured spots. */
+export type MapsRival = { name: string; rating: number; reviews: number; top3: number };
 
 /** `previous` is the newest earlier grid, when there is one; the build compares only like with like. */
 export type MapsInput = { latest: MapsGrid; previous?: MapsGrid };
@@ -146,6 +149,7 @@ export type MapsPhrase = {
   line: string;
   /** Present only when the input carried a valid grid for this phrase (mapsRanksProblem); the email draws it. */
   ranks?: MapsRanks;
+  rivals?: MapsRival[];
 };
 
 export type Maps = {
