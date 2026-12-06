@@ -11,7 +11,7 @@
 
 import { addMonths, daysBetween, formatShort, londonDate } from "./dates";
 import { GLOSSARY } from "./glossary";
-import type { Flag, Maps, MapsGrid, MapsInput, MapsPhrase } from "./types";
+import type { Flag, Maps, MapsGrid, MapsInput, MapsPhrase, MapsRival } from "./types";
 
 /** A grid older than this at the send is stale: the tile is left out. The audit runs once a month. */
 export const MAPS_MAX_AGE_DAYS = 45;
@@ -95,6 +95,15 @@ export function mapsRanksProblem(ranks: unknown, points: number, top3: number): 
   return null;
 }
 
+function checkedRivals(rivals: unknown, ownTop3: number, points: number): MapsRival[] | undefined {
+  if (!Array.isArray(rivals) || !rivals.length || rivals.length > 3) return undefined;
+  const valid = rivals.every((r) => r && typeof r.name === "string" && r.name.trim() && r.name.length <= 100 &&
+    Number.isFinite(r.rating) && r.rating >= 1 && r.rating <= 5 && Number.isSafeInteger(r.reviews) && r.reviews > 0 &&
+    Number.isSafeInteger(r.top3) && r.top3 > ownTop3 && r.top3 <= points);
+  if (!valid) return undefined;
+  return rivals.map(({ name, rating, reviews, top3 }) => ({ name, rating, reviews, top3 }));
+}
+
 export function mapsSummary(input: MapsInput | undefined, sendAt: string): MapsResult {
   if (!input?.latest) return { flags: [] };
   const g = input.latest;
@@ -119,7 +128,9 @@ export function mapsSummary(input: MapsInput | undefined, sendAt: string): MapsR
     // The grid picture is optional (DOM-19274). A grid that cannot be drawn is left off with a flag; the count still shows.
     const problem = x.ranks === undefined ? null : mapsRanksProblem(x.ranks, g.points, x.top3);
     if (problem) flags.push({ code: "maps-left-out", message: `Maps grid picture for "${x.phrase}" left off: ${problem}.` });
-    phrases.push({ ...p, line: mapsLine(p, area, when), ...(x.ranks !== undefined && !problem ? { ranks: x.ranks.map((row) => [...row]) } : {}) });
+    const ranks = x.ranks !== undefined && !problem ? x.ranks.map((row) => [...row]) : undefined;
+    const rivals = ranks && g.kind === "shop" && x.answered === g.points ? checkedRivals(x.rivals, x.top3, g.points) : undefined;
+    phrases.push({ ...p, line: mapsLine(p, area, when), ...(ranks ? { ranks } : {}), ...(rivals ? { rivals } : {}) });
   }
   if (unanswered.length) flags.push({ code: "maps-left-out", message: `Maps tile: no measured spot for ${unanswered.map((p) => `"${p}"`).join(", ")}, so ${unanswered.length === 1 ? "it is" : "they are"} left off.` });
   if (!phrases.length) return { flags: [...flags, { code: "maps-left-out", message: "Maps tile left out: no phrase had a measured spot." }] };
