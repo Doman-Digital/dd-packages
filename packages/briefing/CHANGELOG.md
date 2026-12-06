@@ -1,5 +1,11 @@
 # @domandigital/briefing
 
+## 0.12.0
+
+### Minor Changes
+
+- d81e7b5: Carry verified Google Maps rivals in the full monthly report.
+
 ## 0.11.0
 
 ### Minor Changes
