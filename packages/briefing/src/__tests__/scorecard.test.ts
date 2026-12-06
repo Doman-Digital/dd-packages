@@ -62,6 +62,21 @@ describe("the signed-off November fixture", () => {
       .toEqual(["scorecard.details.visits.sources", "scorecard.details.reviews"]);
   });
 
+  it("lets the legal pages' fixed label say cookies, and no other label say jargon", () => {
+    const f = fixture();
+    const report = f.input.scorecard!;
+    report.details = {
+      visits: {
+        sources: [{ label: "Instagram", count: 382 }, { label: "Source unknown", count: 1775 }],
+        devices: [{ label: "Phone", count: 1873 }, { label: "Computer or tablet", count: 284 }],
+        pages: [{ label: "Homepage", count: 2063 }, { label: "Terms, privacy and cookies", count: 31 }],
+      },
+    };
+    expect(buildBriefing(f.input, f.config).briefing.scorecard!.details!.visits!.pages[1]!.label).toBe("Terms, privacy and cookies");
+    report.details.visits!.pages[1]!.label = "Analytics";
+    expect(() => buildBriefing(f.input, f.config)).toThrow(/scorecard\.details\.visits\.pages\[1\]\.label/);
+  });
+
   it("accepts the approved headline when the measured fall is the only news", () => {
     const f = fixture();
     f.input.entries = [];
