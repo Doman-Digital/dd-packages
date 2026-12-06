@@ -1,5 +1,11 @@
 # @domandigital/briefing
 
+## 0.12.1
+
+### Patch Changes
+
+- a649bce: Let the fixed visit page label "Terms, privacy and cookies" through the jargon rule, in visit breakdown labels only.
+
 ## 0.12.0
 
 ### Minor Changes
