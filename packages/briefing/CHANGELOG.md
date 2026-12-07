@@ -1,5 +1,11 @@
 # @domandigital/briefing
 
+## 0.12.2
+
+### Patch Changes
+
+- 8b5c3a5: A Maps grid can say `premises: false`, for a business its customers do not visit. The words then read "around you" instead of "around your shop".
+
 ## 0.12.1
 
 ### Patch Changes
