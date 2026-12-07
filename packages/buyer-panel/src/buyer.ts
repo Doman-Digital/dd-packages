@@ -4,7 +4,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { chromium } from "playwright";
 import { waitOutBounces } from "./access.js";
 import { BrowserSession, checkPage, openContext, type Observation } from "./browser.js";
-import type { Device, Panel, Profile, Variant } from "./config.js";
+import { WriteGuard, type BlockedRequest } from "./guard.js";
+import { rejectsSampling, samplingFor, type Device, type Panel, type Profile, type Variant } from "./config.js";
 import { addUsage, cachesPrompts, clientFor, emptyUsage, textOf, withCaching, type Usage } from "./model.js";
 import type { SpendMeter } from "./pricing.js";
 
@@ -58,6 +59,12 @@ export interface SessionRecord {
   endReason: "finished" | "budget" | "turns" | "capped" | "error";
   error?: string;
   usage: Usage;
+  /**
+   * What the write guard stopped (src/guard.ts): the panel is read-only, so no form, POST, beacon, WebSocket or payment
+   * host request ever leaves the browser. `blockedTotal` counts every attempt; `blocked` keeps the first 300.
+   */
+  blocked?: BlockedRequest[];
+  blockedTotal?: number;
 }
 
 export const sessionId = (profile: string, device: Device, variant: string): string => `${profile}-${device}-${variant}`;
@@ -75,7 +82,14 @@ export const BUYER_TOOLS: Anthropic.Tool[] = [
   {
     name: "click",
     description: "Click or tap a link, button, menu or anything else on screen, named by its visible text.",
-    input_schema: { type: "object", properties: { target: str("The visible text of what you click, exactly as shown.") }, required: ["target"] },
+    input_schema: {
+      type: "object",
+      properties: {
+        target: str("The visible text of what you click, exactly as shown."),
+        which: { type: "integer", minimum: 1, description: "Only when several things on screen say the same: which one, counting from the top of the screen (1 is the highest)." },
+      },
+      required: ["target"],
+    },
   },
   {
     name: "scroll",
@@ -145,9 +159,19 @@ const hasShot = (m: Anthropic.MessageParam): boolean =>
  * Rewriting an old turn changes everything after it, which a prompt cache cannot reuse. With `slack` above 0 the
  * history is pruned in strides instead of every step: up to `keep + slack` screens stay in full, and once there are
  * more the oldest are pruned down to `keep`, so the cache holds for `slack` steps between rewrites.
+ *
+ * The API binds a thinking block's signature to the conversation before it, so a block sent back after an earlier
+ * turn was rewritten is refused ("Invalid `signature` in `thinking` block ... bound to a different conversation").
+ * A prune rewrites screens before every assistant turn, the latest included, so it drops the thinking of all of
+ * them. The buyer's spoken thoughts are text blocks and stay.
  */
 export function pruneHistory(messages: Anthropic.MessageParam[], keep = 2, slack = 0): void {
   if (messages.filter(hasShot).length <= keep + slack) return;
+  messages.forEach((m) => {
+    if (m.role === "assistant" && Array.isArray(m.content)) {
+      m.content = m.content.filter((b) => b.type !== "thinking" && b.type !== "redacted_thinking");
+    }
+  });
   let seen = 0;
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]!;
@@ -171,10 +195,10 @@ export function pruneHistory(messages: Anthropic.MessageParam[], keep = 2, slack
   }
 }
 
-async function foldScreenshot(panel: Panel, cookie: string | undefined): Promise<Buffer> {
+async function foldScreenshot(panel: Panel, cookie: string | undefined, guard: WriteGuard): Promise<Buffer> {
   const browser = await chromium.launch({ headless: true });
   try {
-    const { context, problems } = await openContext(browser, panel, "phone", cookie);
+    const { context, problems } = await openContext(browser, panel, "phone", cookie, guard);
     const page = await context.newPage();
     await page.goto(new URL(panel.target.start, panel.target.origin).toString(), { waitUntil: "load" });
     if (problems) await waitOutBounces(page);
@@ -185,6 +209,15 @@ async function foldScreenshot(panel: Panel, cookie: string | undefined): Promise
     await browser.close();
   }
 }
+
+/**
+ * The first-impression reply as it is carried into the task conversation. That call had no tools, and the API binds a
+ * thinking block's signature to the tools list it was made with, so the same block sent back alongside BUYER_TOOLS is
+ * refused ("Invalid `signature` in `thinking` block ... The `tools` list differs"). A finished turn's thinking may be
+ * left out, so only its text goes forward.
+ */
+export const carriedForward = (content: Anthropic.ContentBlock[]): Anthropic.ContentBlockParam[] =>
+  content.filter((b) => b.type !== "thinking" && b.type !== "redacted_thinking") as Anthropic.ContentBlockParam[];
 
 export interface RunSessionOptions {
   panel: Panel;
@@ -227,8 +260,10 @@ export async function runSession(o: RunSessionOptions): Promise<SessionRecord> {
   const call = async (messages: Anthropic.MessageParam[], tools?: Anthropic.Tool[]): Promise<Anthropic.Message> => {
     const body = {
       model: variant.model,
-      max_tokens: 1500,
-      ...(variant.temperature === undefined ? {} : { temperature: variant.temperature }),
+      // A thinking model spends max_tokens on thinking first, and 1500 can leave a step with no action. Output is
+      // billed as generated, so the higher cap costs nothing unless it is used.
+      max_tokens: rejectsSampling(variant.model) ? 16000 : 1500,
+      ...samplingFor(variant),
       system: SYSTEM(profile.persona, device),
       messages,
       ...(tools ? { tools, tool_choice: { type: "auto" as const, disable_parallel_tool_use: true } } : {}),
@@ -239,9 +274,11 @@ export async function runSession(o: RunSessionOptions): Promise<SessionRecord> {
   };
 
   let session: BrowserSession | undefined;
+  // One write guard per session, for the fold's browser and the session's own, so the record is in one place.
+  const guard = new WriteGuard(new URL(panel.target.origin).origin);
   try {
     // 1. First impression, from the 390 fold alone, before any scrolling and before the task.
-    const fold = await foldScreenshot(panel, o.cookie);
+    const fold = await foldScreenshot(panel, o.cookie, guard);
     writeFileSync(join(dir, "fold-390.jpg"), fold);
     const messages: Anthropic.MessageParam[] = [
       {
@@ -254,11 +291,11 @@ export async function runSession(o: RunSessionOptions): Promise<SessionRecord> {
     ];
     const first = await call(messages);
     rec.firstImpression.answer = textOf(first);
-    messages.push({ role: "assistant", content: first.content });
+    messages.push({ role: "assistant", content: carriedForward(first.content) });
     log(`${id}: first impression recorded`);
 
     // 2. The task, on the session's own device, from the start page.
-    session = await BrowserSession.open(panel, device, o.cookie, true);
+    session = await BrowserSession.open(panel, device, o.cookie, true, guard);
     await session.goto(panel.target.start);
     const startObs = await session.observe();
     writeFileSync(join(dir, "step-00.jpg"), startObs.screenshot);
@@ -325,11 +362,16 @@ export async function runSession(o: RunSessionOptions): Promise<SessionRecord> {
       }
 
       steps++;
+      guard.step = steps;
+      const mark = guard.blocked.length;
       let result: string;
-      if (use.name === "click") result = await session.click(String(input.target ?? ""));
+      if (use.name === "click") result = await session.click(String(input.target ?? ""), typeof input.which === "number" ? input.which : Number(input.which) || undefined);
       else if (use.name === "scroll") result = await session.scroll(input.direction === "up" ? "up" : "down");
       else if (use.name === "back") result = await session.back();
       else result = await session.type(String(input.field ?? ""), String(input.text ?? ""));
+      // Give a blocked send a moment to be reported, then tell the buyer it was the panel, not the site.
+      await session.page.waitForTimeout(150);
+      result += guard.note(mark);
       lastObs = await session.observe();
       const file = `step-${String(steps).padStart(2, "0")}.jpg`;
       writeFileSync(join(dir, file), lastObs.screenshot);
@@ -350,6 +392,8 @@ export async function runSession(o: RunSessionOptions): Promise<SessionRecord> {
     log(`${id}: error ${rec.error}`);
   } finally {
     await session?.close(join(dir, "trace.zip"));
+    rec.blocked = guard.blocked;
+    rec.blockedTotal = guard.total;
     rec.durationMs = Date.now() - t0;
     save();
   }

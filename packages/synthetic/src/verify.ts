@@ -48,8 +48,10 @@ export const REJECT_REASONS: readonly RejectReason[] = [
 /**
  * Returns true the first time a run id is seen and false after. Required:
  * there is no default. Either the Upstash guard below (`SET synth:<runId> NX
- * EX 300`) or a unique constraint on `synthetic_run_id` in the site's own
- * database, where an insert that violates the constraint returns false.
+ * EX 300`), `checksReplayGuard` (DD Checks' shared record, `POST /replay`), or a
+ * unique constraint on `synthetic_run_id` in the site's own database, where an
+ * insert that violates the constraint returns false. A guard that cannot answer
+ * must throw, which `verify` reports as `replay_guard_unavailable`.
  */
 export type ReplayGuard = (runId: string) => Promise<boolean> | boolean;
 

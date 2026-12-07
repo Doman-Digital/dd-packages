@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 import { chromium, type Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyHeaderAccess, probeHeaderAccess, routed, tokenFor, waitOutBounces, type HeaderAccess } from "../access.js";
+import { openContext } from "../browser.js";
 import { validatePanel, type Panel } from "../config.js";
+import { WriteGuard } from "../guard.js";
 import { emptyUsage } from "../model.js";
 import { renderReport, type RunMeta } from "../report.js";
 
@@ -33,7 +35,7 @@ describe("Access headers mode: where the token goes", () => {
 });
 
 describe("Access headers mode: panel config", () => {
-  const raw = JSON.parse(readFileSync(fileURLToPath(new URL("../../panels/dd-redesign.json", import.meta.url)), "utf8")) as Panel;
+  const raw = JSON.parse(readFileSync(fileURLToPath(new URL("../../panels/dd-live-build.json", import.meta.url)), "utf8")) as Panel;
   const target = (access: object) => ({ ...raw, target: { origin: "https://site.example", start: "/", access } }) as Panel;
   const env = { idEnv: "ID", secretEnv: "SECRET" };
   it("keeps cookie mode as the default", () => {
@@ -86,6 +88,7 @@ try {
 
 const leaks: string[] = [];
 const seenWithToken: string[] = [];
+const writes: string[] = [];
 let A = "";
 let B = "";
 const servers: Server[] = [];
@@ -102,6 +105,7 @@ const hasToken = (req: IncomingMessage) => req.headers["cf-access-client-id"] ==
 beforeAll(async () => {
   A = await listen("127.0.0.1", (req, res) => {
     const url = new URL(req.url ?? "/", A);
+    if (req.method !== "GET" && req.method !== "HEAD") writes.push(`${req.method} ${url.pathname}`);
     if (!hasToken(req)) {
       res.writeHead(302, { location: "https://team.cloudflareaccess.com/cdn-cgi/access/login" }).end();
       return;
@@ -153,6 +157,30 @@ describe.skipIf(!browser)("Access header mode in a real browser", () => {
       expect(seenWithToken).toContain("/img");
       await page.getByRole("link", { name: "Leave" }).click();
       await page.waitForURL(`${B}/elsewhere`);
+      expect(leaks).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+  it("stays read-only: the write guard stops a send before the token routing can make it", async () => {
+    process.env.PANEL_TEST_ACCESS_ID = TOKEN["CF-Access-Client-Id"];
+    process.env.PANEL_TEST_ACCESS_SECRET = TOKEN["CF-Access-Client-Secret"];
+    const panel = {
+      target: { origin: A, start: "/start", access: { idEnv: "PANEL_TEST_ACCESS_ID", secretEnv: "PANEL_TEST_ACCESS_SECRET", mode: "headers", origins: [A], followHosts: ["localhost"] } },
+    } as Panel;
+    const guard = new WriteGuard(A);
+    const { context, problems } = await openContext(browser!, panel, "desktop", undefined, guard);
+    try {
+      const page = await context.newPage();
+      await page.goto(`${A}/start`);
+      await waitOutBounces(page, 10_000);
+      await page.waitForLoadState("load");
+      // Reads still carry the token through the guard.
+      expect(await page.locator("h1").textContent()).toBe("Signed in");
+      await page.evaluate(() => fetch("/api/enquiry", { method: "POST", body: "x" }).catch(() => undefined));
+      expect(writes).toEqual([]);
+      expect(guard.blocked.map((b) => `${b.reason} ${b.method} ${new URL(b.url).pathname}`)).toContain("write-method POST /api/enquiry");
+      expect(problems).toEqual([]);
       expect(leaks).toEqual([]);
     } finally {
       await context.close();

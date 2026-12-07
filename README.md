@@ -13,9 +13,11 @@ Doman Digital's public npm packages, in one repo.
 | [`@domandigital/graph`](packages/graph) | Schema.org entity-graph builders | [npm](https://www.npmjs.com/package/@domandigital/graph) |
 | [`@domandigital/gbp`](packages/gbp) | Google Business Profile OAuth + reviews client | [npm](https://www.npmjs.com/package/@domandigital/gbp) |
 | [`@domandigital/sanity-copy`](packages/sanity-copy) | craft's copy rules as Sanity Studio field warnings | [npm](https://www.npmjs.com/package/@domandigital/sanity-copy) |
+| [`@domandigital/journeys`](packages/journeys) | Cookieless site routes, arrival sources, form starts and taps, as daily totals | [npm](https://www.npmjs.com/package/@domandigital/journeys) |
 | [`@domandigital/seo`](packages/seo) | Route policy, link graph, coverage and redirect validators | [npm](https://www.npmjs.com/package/@domandigital/seo) |
 | [`@domandigital/sentry`](packages/sentry) | One Sentry setup for browser, Worker and Next.js sites, and the release and source-map step | [npm](https://www.npmjs.com/package/@domandigital/sentry) |
 | [`@domandigital/synthetic`](packages/synthetic) | Signed synthetic-submission protocol for client forms | [npm](https://www.npmjs.com/package/@domandigital/synthetic) |
+| [`@domandigital/room-3d`](packages/room-3d) | Walk mode and the download-for-an-AI pack for three.js room models; served as plain ES modules from a pinned commit through jsDelivr (private) | not published |
 | [`@domandigital/buyer-panel`](packages/buyer-panel) | Synthetic buyer panel: AI buyers browse a site, a separate model grades the traces (private, run from the box) | not published |
 
 Each package versions and publishes independently (see `.changeset/config.json`),

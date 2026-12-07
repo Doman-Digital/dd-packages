@@ -5,8 +5,8 @@
  */
 
 import { formatShort, londonDate, londonMidnight, nextDay } from "./dates";
-import { GLOSSARY, searchSentence, speedWords, uptimeHeadline } from "./glossary";
-import type { Flag, Incident, PageSpeedRun, Search, Speed, Uptime, Visits } from "./types";
+import { GLOSSARY, everyInterval, searchSentence, speedWords, uptimeHeadline, uptimeMeaning } from "./glossary";
+import type { DailyVisits, Flag, Incident, PageSpeedRun, Search, Speed, Uptime, Visits, VisitsSource } from "./types";
 
 // ---------------------------------------------------------------- uptime
 
@@ -47,8 +47,8 @@ export function uptimeFromIncidents(
     intervalMinutes: minutes,
     summary: failed === 0 ? "Every check passed" : `${failed} ${failed === 1 ? "check" : "checks"} failed`,
     headline: uptimeHeadline({ failed, failures }, (iso) => formatShort(londonDate(iso))),
-    meaning: GLOSSARY.uptime.meaning,
-    smallPrint: `Checked every ${minutes} minutes, ${formatShort(period.start)} to ${formatShort(londonDate(new Date(Math.max(from, to - 1))))}. Counted from the check schedule and the outage record.`,
+    meaning: uptimeMeaning(minutes),
+    smallPrint: `Checked ${everyInterval(minutes)}, ${formatShort(period.start)} to ${formatShort(londonDate(new Date(Math.max(from, to - 1))))}. Counted from the check schedule and the outage record.`,
   };
 }
 
@@ -150,11 +150,38 @@ export function searchSummary(
 
 export type VisitsResult = { visits?: Visits; flags: Flag[] };
 
-/** Zero sessions beside real Google clicks means tracking is broken: no number goes to the client. */
-export function visitsSummary(sessions: number | null | undefined, clicks: number | undefined): VisitsResult {
-  if (sessions === null || sessions === undefined) return { flags: [] };
-  if (sessions === 0 && clicks !== undefined && clicks > 0) {
-    return { flags: [{ code: "tracking-check", message: `Tracking check needed: Google Analytics reports 0 visits while Search Console reports ${clicks} ${clicks === 1 ? "click" : "clicks"}. Visits tile held back.` }] };
+/**
+ * The day-by-day series inside the period, oldest first: whole, non-negative counts, or null for a day Cloudflare did not
+ * measure (kept, so the chart can leave a gap), one row per day (the last one wins). Undefined when nothing is left, or when
+ * every measured day is zero, so the email never draws an empty chart.
+ */
+export function dailyVisits(daily: DailyVisits[] | undefined, period?: { start: string; end: string }): DailyVisits[] | undefined {
+  if (!daily?.length) return undefined;
+  const byDay = new Map<string, number | null>();
+  for (const d of daily) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) continue;
+    if (d.sessions !== null && (!Number.isFinite(d.sessions) || d.sessions < 0)) continue;
+    if (period && (d.date < period.start.slice(0, 10) || d.date > period.end.slice(0, 10))) continue;
+    byDay.set(d.date, d.sessions === null ? null : Math.round(d.sessions));
   }
-  return { visits: { sessions }, flags: [] };
+  const out = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, sessions]) => ({ date, sessions }));
+  return out.length && out.some((d) => d.sessions !== null && d.sessions > 0) ? out : undefined;
+}
+
+/**
+ * Visits are Cloudflare Web Analytics' count, which needs no cookies (founder, 1 December 2026, DOM-19056). A figure the
+ * sender says came from Google Analytics counts only visitors who accepted cookies (13 times fewer for one client), so it is
+ * never shown as visits: no tile, no chart, and a flag for the founder's preview. Zero visits beside real Google clicks means
+ * the Cloudflare beacon is broken: no number goes to the client, and no chart either.
+ */
+export function visitsSummary(sessions: number | null | undefined, clicks: number | undefined, daily?: DailyVisits[], period?: { start: string; end: string }, source?: VisitsSource): VisitsResult {
+  if (sessions === null || sessions === undefined) return { flags: [] };
+  if (source !== undefined && source !== "cloudflare-web-analytics") {
+    return { flags: [{ code: "visits-source", message: "Visits tile held back: the figure was counted by Google Analytics, which only sees visitors who accepted cookies. Visits come from Cloudflare Web Analytics." }] };
+  }
+  if (sessions === 0 && clicks !== undefined && clicks > 0) {
+    return { flags: [{ code: "tracking-check", message: `Tracking check needed: no visits were counted while Search Console reports ${clicks} ${clicks === 1 ? "click" : "clicks"}. Visits tile held back.` }] };
+  }
+  const days = dailyVisits(daily, period);
+  return { visits: { sessions, ...(days ? { daily: days } : {}) }, flags: [] };
 }

@@ -33,10 +33,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.x'
@@ -107,5 +107,11 @@ jobs:
           access=$(sed 's/\x1b\[[0-9;]*m//g' vitest.log | grep -c "✓ .*Access header mode in a real browser" || true)
           if [ "$access" -eq 0 ]; then
             echo "The Access header mode browser test did not run." >&2
+            exit 1
+          fi
+          # The write guard keeps a simulated buyer from sending a form, a POST or a payment on a live site (DOM-18298).
+          guard=$(sed 's/\x1b\[[0-9;]*m//g' vitest.log | grep -c "✓ .*the write guard in a real browser" || true)
+          if [ "$guard" -eq 0 ]; then
+            echo "The buyer-panel write guard browser test did not run." >&2
             exit 1
           fi

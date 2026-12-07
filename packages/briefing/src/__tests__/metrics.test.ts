@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GLOSSARY } from "../glossary";
-import { distinctRuns, median, MIN_SPEED_RUNS, searchSummary, speedBand, speedFromRuns, uptimeFromIncidents, visitsSummary } from "../metrics";
+import { dailyVisits, distinctRuns, median, MIN_SPEED_RUNS, searchSummary, speedBand, speedFromRuns, uptimeFromIncidents, visitsSummary } from "../metrics";
 import type { PageSpeedRun } from "../types";
 
 const period = { start: "2026-09-27", end: "2026-10-10" };
@@ -10,6 +10,17 @@ describe("uptime: checks passed of checks made", () => {
     const u = uptimeFromIncidents(period, 300, []);
     expect(u).toMatchObject({ passed: 4032, total: 4032, failed: 0, summary: "Every check passed", intervalMinutes: 5 });
     expect(u.smallPrint).toBe("Checked every 5 minutes, 27 September to 10 October. Counted from the check schedule and the outage record.");
+  });
+
+  it("names the real interval in the meaning line and the small print: every minute, every 5 minutes", () => {
+    const five = uptimeFromIncidents(period, 300, []);
+    expect(five.meaning).toBe("Every 5 minutes we open your site to check it loads. This counts how many of those checks found it working.");
+    expect(five.smallPrint).toContain("Checked every 5 minutes, ");
+    const one = uptimeFromIncidents(period, 60, []);
+    expect(one).toMatchObject({ intervalMinutes: 1, total: 20160 });
+    expect(one.meaning).toBe("Every minute we open your site to check it loads. This counts how many of those checks found it working.");
+    expect(one.smallPrint).toBe("Checked every minute, 27 September to 10 October. Counted from the check schedule and the outage record.");
+    for (const u of [five, one]) expect(`${u.meaning} ${u.smallPrint}`).not.toMatch(/every 1 minutes?\b/i);
   });
 
   it("stops at asOf when the period is not over", () => {
@@ -118,6 +129,45 @@ describe("search: a sentence until there is data", () => {
 describe("visits", () => {
   it("zero sessions beside real clicks is a tracking check, not a number", () => {
     expect(visitsSummary(0, 1)).toEqual({ flags: [expect.objectContaining({ code: "tracking-check" })] });
+  });
+
+  it("never shows a Google Analytics figure as visits, with or without a chart (founder, 1 December 2026)", () => {
+    const daily = [{ date: "2026-11-02", sessions: 5 }];
+    for (const sessions of [0, 5, 578]) {
+      const r = visitsSummary(sessions, 4, daily, { start: "2026-11-01", end: "2026-11-30" }, "ga4");
+      expect(r.visits).toBeUndefined();
+      expect(r.flags).toEqual([expect.objectContaining({ code: "visits-source" })]);
+    }
+    expect(visitsSummary(2129, 4, daily, { start: "2026-11-01", end: "2026-11-30" }, "cloudflare-web-analytics").visits).toEqual({ sessions: 2129, daily });
+    expect(visitsSummary(120, 4, undefined, undefined, undefined)).toEqual({ visits: { sessions: 120 }, flags: [] });
+  });
+
+  it("keeps a day Cloudflare did not measure as null, a gap in the series and never a zero (coordinator, 1 December 2026)", () => {
+    const period = { start: "2026-11-01", end: "2026-11-05" };
+    const daily = [
+      { date: "2026-11-01", sessions: 20 },
+      { date: "2026-11-02", sessions: null },
+      { date: "2026-11-03", sessions: 0 },
+      { date: "2026-11-04", sessions: -1 },
+      { date: "2026-11-05", sessions: 7.4 },
+      { date: "2026-11-09", sessions: null },
+    ];
+    expect(dailyVisits(daily, period)).toEqual([
+      { date: "2026-11-01", sessions: 20 },
+      { date: "2026-11-02", sessions: null },
+      { date: "2026-11-03", sessions: 0 },
+      { date: "2026-11-05", sessions: 7 },
+    ]);
+    // Nothing measured above zero draws no chart, however many gaps there are.
+    expect(dailyVisits([{ date: "2026-11-01", sessions: null }, { date: "2026-11-02", sessions: 0 }], period)).toBeUndefined();
+    expect(visitsSummary(560, 4, daily, period, "cloudflare-web-analytics").visits?.daily?.[1]).toEqual({ date: "2026-11-02", sessions: null });
+  });
+
+  it("the founder-only wording never calls a Google Analytics count a visit", () => {
+    const words = [visitsSummary(0, 3).flags[0]!.message, visitsSummary(9, 3, undefined, undefined, "ga4").flags[0]!.message];
+    expect(words[0]).not.toMatch(/Google Analytics/);
+    expect(words[1]).toMatch(/Google Analytics/);
+    expect(words[1]).not.toMatch(/Google Analytics (reports|counted) \d+ visits/);
   });
 
   it("shows sessions otherwise, and nothing without a source", () => {

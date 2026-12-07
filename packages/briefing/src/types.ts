@@ -97,7 +97,155 @@ export type Search =
   | { state: "low-data"; title: string; sentence: string }
   | { state: "numbers"; clicks: number; impressions: number; topQueries: string[]; line: string; meaning: string };
 
-export type Visits = { sessions: number };
+/**
+ * One day of visits, from Cloudflare Web Analytics, which counts every page load whatever the visitor chose on a consent
+ * banner. `date` is YYYY-MM-DD. (The field is still called `sessions`; it has never been a Google Analytics session count
+ * since the founder's ruling of 1 December 2026, DOM-19056.) `sessions` is null on a day Cloudflare did not measure (no
+ * page load of the client's public hosts): a gap in the series, never a zero.
+ */
+export type DailyVisits = { date: string; sessions: number | null };
+
+/** Where a visits figure was counted. Only Cloudflare Web Analytics is shown to a client as visits. */
+export type VisitsSource = "cloudflare-web-analytics" | "ga4";
+
+/** `daily` is present when the box sent a day-by-day series; the email draws it as a chart. */
+export type Visits = { sessions: number; daily?: DailyVisits[] };
+
+/**
+ * One Maps rank grid as the monthly Business Profile audit ran it (dd-agent-kit maps-grid.mjs, DOM-19117): where the
+ * client's Google profile shows in a live Google Maps search made from a square of spots. `kind` "shop" is one square
+ * around a shop that shows its address (7 by 7 by default); "towns" is a small square around each town a business that
+ * travels to its customers serves (3 by 3 each). `points` is the spots planned per phrase. `answered` counts the spots
+ * where the search came back; a spot with no answer is left out and never counted as a miss.
+ */
+export type MapsGrid = {
+  /** YYYY-MM-DD, the day the grid was run. */
+  date: string;
+  kind: "shop" | "towns";
+  points: number;
+  /** For kind "towns": the towns, in the client's words. */
+  towns?: string[];
+  /** For kind "shop": false when customers do not visit the business, so the words say "around you". Absent means they do. */
+  premises?: boolean;
+  phrases: { phrase: string; answered: number; top3: number; ranks?: MapsRanks; rivals?: MapsRival[] }[];
+};
+
+/**
+ * The grid itself, for the picture (DOM-19274): rows north to south, columns west to east, the shop in the centre cell.
+ * A number is the Maps position at that spot; null is outside the top 20. Square and odd-sized, one cell per spot.
+ */
+export type MapsRanks = (number | null)[][];
+
+/** A public Google Maps listing ahead of the client at more of the same measured spots. */
+export type MapsRival = { name: string; rating: number; reviews: number; top3: number };
+
+/** `previous` is the newest earlier grid, when there is one; the build compares only like with like. */
+export type MapsInput = { latest: MapsGrid; previous?: MapsGrid };
+
+/** One phrase on the Maps tile. `was` is present only when the earlier grid can be compared fairly. */
+export type MapsPhrase = {
+  phrase: string;
+  top3: number;
+  spots: number;
+  was?: number;
+  line: string;
+  /** Present only when the input carried a valid grid for this phrase (mapsRanksProblem); the email draws it. */
+  ranks?: MapsRanks;
+  rivals?: MapsRival[];
+};
+
+export type Maps = {
+  date: string;
+  kind: "shop" | "towns";
+  phrases: MapsPhrase[];
+  /** What the tile counts, from the glossary. */
+  meaning: string;
+  /** "Searched from 49 spots around your shop on 1 December." */
+  smallPrint: string;
+  /** One sentence on what helps a business show higher on the map. */
+  helps: string;
+};
+
+/**
+ * Who carries out a next step on a scorecard tile (founder rule, 2 December 2026: every weak result says what happens next).
+ * "us": what we will do. "together": what we will help the client with. "you": what we advise the client to do.
+ */
+export type ScorecardOwner = "us" | "together" | "you";
+
+/** One next step, drawn from the client's own evidence, never stock advice. */
+export type ScorecardAction = {
+  owner: ScorecardOwner;
+  /**
+   * One sentence the client reads after the owner's label ("We do", "Together", "You"). For "us" it starts with the verb,
+   * because the label carries the "we": "Find out why directions and taps fell, then report back."
+   */
+  text: string;
+  /**
+   * The briefing's one ask, by name (for example "review-replies"). A config never carries the link: the relay mints the
+   * signed approval link at render time (coordinator ruling, 4 December 2026). At most one action in a scorecard is an ask.
+   */
+  ask?: string;
+  /** The ask's button once the relay has minted its link. Counts as the ask, like `ask`. */
+  button?: Action;
+};
+
+/** "measured": the figure is read. "starting": the reader is not live yet, and the tile shows `startsWhen` instead of a number. */
+export type ScorecardTileStatus = "measured" | "starting";
+
+/**
+ * One tile of the monthly scorecard (the briefing standard, DOM-19095, signed off 4 December 2026). `id` is a row of the tile
+ * catalogue, `briefing-tiles` in dd-repo-registry measurement-fields.yaml, which holds the owner question, source, unit and
+ * which clients the tile is for. The reader fills the figures; the render draws them.
+ */
+export type ScorecardTile = {
+  /** The catalogue row, kebab-case, for example "gbp-directions". */
+  id: string;
+  /** What the client reads next to the number, 5 words or so: "asked Google for directions". */
+  label: string;
+  status: ScorecardTileStatus;
+  /** This month's figure. Null while the tile is starting. */
+  value: number | null;
+  /** The figure for the same days of the month before. Null when there is no fair comparison: never a zero. */
+  previous: number | null;
+  /** How many days `value` covers, for example 28 for 1 to 28 November. Null while starting. */
+  daysCovered: number | null;
+  /** How many days `previous` covers. Required whenever `previous` is set; a different count means no comparison, so no arrow. */
+  previousDaysCovered?: number | null;
+  /** Which way is good. Default "higher"; a position on Google is better lower. */
+  better?: "higher" | "lower";
+  unit?: "count" | "percent" | "score" | "position";
+  /** One plain sentence on what the number means for the client. */
+  line?: string;
+  /** Required while starting: what has to happen before the number shows, in the client's words. */
+  startsWhen?: string;
+  /** Why the reader judged a result poor although it did not fall (169 reviews waiting for a reply). For the founder's preview. */
+  weak?: string;
+  /** What happens next. Lint fails a falling or weak tile with none. */
+  actions: ScorecardAction[];
+};
+
+export type ScorecardVisitCount = { label: string; count: number };
+export type ScorecardDetails = {
+  /** Breakdowns of the same measured visits as the visits tile. Pages can list only the most visited. */
+  visits?: { sources: ScorecardVisitCount[]; devices: ScorecardVisitCount[]; pages: ScorecardVisitCount[] };
+  /** Reviews grouped by the month they were left, with the number that now have a reply. */
+  reviews?: Array<{ month: string; count: number; replied: number }>;
+};
+
+/**
+ * The monthly scorecard. Optional on the input: a briefing built without one is byte-for-byte what it was before.
+ * `lead` names the three big numbers, chosen by the owner's goal (dd-repo-registry `services.briefing.owner_goal`).
+ */
+export type Scorecard = {
+  /** The owner's goal, as confirmed by the founder. */
+  ownerGoal: string;
+  /** The days compared, YYYY-MM-DD: like for like, for example 1 to 28 November against 1 to 28 October. */
+  window: { start: string; end: string; previousStart?: string; previousEnd?: string };
+  /** One to three tiles, each named by its id, in the order the email shows them. */
+  lead: string[];
+  tiles: ScorecardTile[];
+  details?: ScorecardDetails;
+};
 
 export type TrackRecord = {
   startDate: string;
@@ -128,8 +276,10 @@ export type Briefing = {
   moreChangesCount: number;
   /** "Plus 2 more changes and 14 maintenance tasks behind the scenes." Empty when both are 0. */
   maintenanceLine: string;
-  health: { uptime: Uptime; speed?: Speed; search: Search; visits?: Visits };
+  health: { uptime: Uptime; speed?: Speed; search: Search; visits?: Visits; maps?: Maps };
   trackRecord?: TrackRecord;
+  /** Present only when the input carried one (the briefing standard, DOM-19274). */
+  scorecard?: Scorecard;
   note: string;
   urls: { log: string; webView: string };
   /** The order the template renders sections in. Needs you is never pushed down. */
@@ -140,6 +290,7 @@ export type Section = "status" | "needs-you" | "launch" | "changes" | "health" |
 
 export type FlagCode =
   | "tracking-check"
+  | "visits-source"
   | "failed-checks"
   | "unresolved-supersession"
   | "launch-proposed"
@@ -149,7 +300,9 @@ export type FlagCode =
   | "missing-client-line"
   | "unreviewed-line"
   | "excluded-query"
-  | "speed-runs";
+  | "speed-runs"
+  | "long-line"
+  | "maps-left-out";
 
 /** What the founder's preview shows next to the draft. */
 export type Flag = { code: FlagCode; message: string; refs?: string[] };
@@ -194,6 +347,33 @@ export type RawEntry = {
   body?: string;
 };
 
+/** Where a work log event happened. The closed list matches the relay's `work_event.source` check (dd-relay migration 088). */
+export type WorkEventSource = "github" | "linear" | "gsc" | "cloudflare" | "gbp" | "psi" | "deploy" | "workspace" | "claude";
+
+/**
+ * One thing done for a client, as the relay's work log holds it (dd-relay `work_event`, DOM-18253). The briefing seam turns each
+ * `visibility: "client"` event into a synthetic `RawEntry` (DOM-18255); an `internal` event never reaches a briefing. `detail` is
+ * internal and a client cannot see it. `summary` is one sentence a client can read and passes the briefing's copy rules.
+ */
+export type WorkEvent = {
+  /** Unique per tenant. Replaying the same id adds nothing. */
+  eventId: string;
+  /** ISO 8601. */
+  occurredAt: string;
+  /** The dd-repo-registry slug (`clients[].id`). */
+  client: string;
+  source: WorkEventSource;
+  actor: string;
+  action: string;
+  target: string;
+  summary: string;
+  detail: Record<string, unknown>;
+  link: string | null;
+  visibility: "client" | "internal";
+  /** May hold personal data (a Workspace sign-in). Always `internal`, kept 90 days and never briefed. */
+  personal: boolean;
+};
+
 export type Incident = { startedAt: string; resolvedAt: string | null; reason?: string };
 
 export type PageSpeedRun = { score: number; fetchTime: string; url: string; strategy: "mobile" | "desktop" };
@@ -226,8 +406,22 @@ export type RawInput = {
     impressions: number;
     queries: { query: string; clicks?: number; impressions?: number }[];
   };
-  analytics?: { sessions: number | null };
+  analytics?: {
+    /** Visits over the period, counted by `source`. */
+    sessions: number | null;
+    /**
+     * Where the figure was counted. Absent means Cloudflare Web Analytics (every sender before 0.7.0 sent only that).
+     * A figure from "ga4" counts only visitors who accepted cookies, so the build never shows it as visits.
+     */
+    source?: VisitsSource;
+    /** Visits day by day across the period, for the chart. Days outside the period are dropped. */
+    daily?: DailyVisits[];
+  };
   ledger?: LedgerEntry[];
+  /** The latest Maps rank grid and the one before it (DOM-19117). Absent: no Maps tile. */
+  maps?: MapsInput;
+  /** The monthly scorecard (DOM-19274). Absent: the briefing builds exactly as before. */
+  scorecard?: Scorecard;
 };
 
 export type ApprovalConfig = {

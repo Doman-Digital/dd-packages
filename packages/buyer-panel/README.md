@@ -35,13 +35,27 @@ For each profile × device × variant (5 × 2 × 2 = 20 sessions in the DD redes
 The buyer is a plain API call with a system prompt holding the persona and nothing else: never a Claude Code
 session in a repo, which would load the project's own documentation before reading a page.
 
+## Read-only by construction
+
+The panel's browser cannot write to the site it browses (`src/guard.ts`). Every request that is not a GET or HEAD,
+every beacon, every WebSocket and every request to a payment host (Stripe, PayPal, Klarna and others, even a GET) is
+aborted before it leaves the machine, and every form submission is stopped in the page. Each attempt is kept in
+`session.json` (`blocked`, `blockedTotal`) and summarised in the report's "Write guard" section. The buyer is told, after
+an action that tripped the guard, that the panel did not send and that this is not a fault in the site; the evaluator
+is told the same. The cost: buyers never see a post-submit state (a thank-you screen, a checkout), so a panel for a
+live site should list "forms do not send in this run" in `knownStates`. There is no switch to turn the guard off, and
+staging is no exception: a staging copy can still mail a real inbox or reach a real third party, so the panel treats
+every target the same. A test that a write reaching the server fails the build is in `src/__tests__/guard.test.ts`,
+and the Browser workflow requires it to have run by name. The panel that first sent a real enquiry form, the
+19 November 2026 run on the DD staging copy, started 16 seconds before the guard merged (DOM-18300).
+
 ## Running it
 
 On the ops box, from this folder after `pnpm install && pnpm run build`, under the panel's Doppler config (see
 dd-repo-registry `docs/buyer-panel.md`):
 
 ```sh
-doppler run -p <project> -c <config> -- node dist/cli.js run panels/dd-redesign.json --version auto
+doppler run -p <project> -c <config> -- node dist/cli.js run panels/dd-live-build.json --version auto
 ```
 
 A prototype that is not on the web can be served on this machine: `target.origin` may be `http://127.0.0.1:<port>` or
@@ -54,8 +68,8 @@ a date such as `20261014` works and keys the run as `20261014-<minute>`. Narrow 
 `--device phone`, `--variant a`. Re-grade an existing run with `evaluate`, and compare two runs with `diff`:
 
 ```sh
-doppler run -p <project> -c <config> -- node dist/cli.js evaluate panels/dd-redesign.json <run-id>
-doppler run -p <project> -c <config> -- node dist/cli.js diff panels/dd-redesign.json <earlier-run-id> <later-run-id>
+doppler run -p <project> -c <config> -- node dist/cli.js evaluate panels/dd-live-build.json <run-id>
+doppler run -p <project> -c <config> -- node dist/cli.js diff panels/dd-live-build.json <earlier-run-id> <later-run-id>
 ```
 
 `evaluate` grades with the panel's current evaluator, so changing the evaluator and re-running `evaluate` re-grades
@@ -144,18 +158,43 @@ belong to, and when the token expires are recorded in dd-repo-registry `docs/buy
 
 ## Where runs go
 
-The client-capsule archive, as the portal teardowns do: `~/dd-client-capsule/<client>/panel/runs/<runId>/` with
-`runId` = the first eight characters of the version and the minute. Each run holds `run.json`, `report.md`,
-`report.json` and one folder per session (`session.json` with every step, thought, screen text and problem; the
-screenshots; `grade.json`; `trace.zip` for `npx playwright show-trace`). `<client>/index.json` lists the runs under
-`panel`, keyed by version, so the next version diffs against this one.
+The client capsule is the cloud home for runs: the panel's `archive` is `storage:capsule` (the default in
+`panels/dd-live-build.json`). The package does not know the bucket or the folders. It asks `dd-storage` (claude-kit's
+resolver) for `local.capsule_dir`, the capsule's local working copy, and writes each run to
+`<capsule>/<client>/panel/runs/<runId>/`, with `runId` = the first eight characters of the version and the minute.
+Each run holds `run.json`, `report.md`, `report.json` and one folder per session (`session.json` with every step,
+thought, screen text and problem; the screenshots; `grade.json`; `trace.zip` for `npx playwright show-trace`).
+`<client>/index.json` lists the runs under `panel`, keyed by version, so the next version diffs against this one.
+
+When a run finishes it is published with `dd-storage publish <client>`. If `dd-storage` is not on PATH the run fails
+before any session starts. If the cloud cannot be reached (`dd-storage` exits 3, for example with no R2 token), the
+run stays in the working copy and the package prints a `NOTICE` on stderr and writes "Local only" at the foot of
+`report.md`; `dd-capsule-push` then carries it to R2. `run.json` records the outcome under `storage`. Pass
+`--no-publish` to keep a run local on purpose.
+
+A panel's `archive` may also be a folder path, as an offline working copy (`~` and relative paths resolve as usual).
+Such a run is reported as local only and `dd-storage` is never called.
 
 ## A panel file
 
-`panels/dd-redesign.json` is the DD redesign panel. A panel names the target, the archive, the step budget, the
+`panels/dd-live-build.json` is DD's own panel, on the staging copy of the live build (the retired preview panel,
+`dd-redesign.json`, graded against a map that no longer exists and was removed in DOM-18300). A panel names the target, the archive, the step budget, the
 devices, two or more variants (model and temperature: real variation, so a finding has to survive it), the
 evaluator, the profiles (persona and task, in the buyer's own terms, with none of the business's facts) and the
 grading material. Relative paths resolve against the panel file; `~` is the home folder.
+
+The grading files are named so the panel works on any machine. A journey map lives in the client's capsule folder
+and is named as `storage:capsule/<client>/panel/inputs/<file>`, resolved at run time in the working copy `dd-storage`
+names; the brand facts are named in the repo's own checkout (`~/GitHub/<repo>/...`). A path inside a git worktree is
+refused, because worktrees are removed when their session ends. At the start of a run, before any buyer session is
+paid for, the panel checks that the map is a file with something in it and that the brand facts hold every section in
+`include`, and stops with the reason if not (`checkGrading`, tested in `src/__tests__/panels.test.ts` with each panel
+file in `panels/`).
+
+A test plan that names its own phone size sets `"phoneViewport": { "width": 375, "height": 667 }`; without it the
+phone is the 390-wide iPhone. A model that rejects sampling (Claude Opus 4.7 on, Sonnet 5.x, Haiku 5.5, Fable) gets
+no temperature: leave it out of the variants and the evaluator, and the panel refuses a file that names one. Such a
+model always thinks, so each buyer step gets room for it (`max_tokens` 16000, billed only as used).
 
 ## The trap it is built around
 

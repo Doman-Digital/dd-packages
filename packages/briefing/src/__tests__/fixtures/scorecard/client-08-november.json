@@ -1,0 +1,719 @@
+{
+  "_about": "A barber shop's November 2026 in the scorecard contract (DOM-19274), from the mock the founder signed off on 4 December 2026. Figures are the mock's; identities, URLs and pictures are redacted because this repository is public. Each tile id is a row of briefing-tiles in dd-repo-registry measurement-fields.yaml.",
+  "input": {
+    "period": {
+      "start": "2026-11-01",
+      "end": "2026-11-30",
+      "sendAt": "2026-12-20T09:00:00Z"
+    },
+    "asOf": "2026-12-01T06:00:00Z",
+    "entries": [
+      {
+        "repo": "example/client-08-site",
+        "number": 101,
+        "title": "Homepage: one big booking button first",
+        "mergedAt": "2026-11-18T10:00:00Z",
+        "forClient": null,
+        "body": "## Summary\n\nWhat changed.\n\n## Briefing\n- kind: visible\n- title: New homepage, live 18 November\n- outcome: One big Book a cut button comes first.\n"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 102,
+        "title": "Sharper homepage film on iPhones",
+        "mergedAt": "2026-11-20T10:00:00Z",
+        "forClient": null,
+        "body": "## Summary\n\nWhat changed.\n\n## Briefing\n- kind: visible\n- title: Sharper homepage video\n- outcome: The homepage film is sharper on iPhones.\n"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 103,
+        "title": "Homepage photos stay put on phones",
+        "mergedAt": "2026-11-21T10:00:00Z",
+        "forClient": null,
+        "body": "## Summary\n\nWhat changed.\n\n## Briefing\n- kind: visible\n- title: Steadier photos on phones\n- outcome: Homepage photos stay put while you scroll.\n"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 110,
+        "title": "Routine update 1",
+        "mergedAt": "2026-11-02T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 111,
+        "title": "Routine update 2",
+        "mergedAt": "2026-11-03T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 112,
+        "title": "Routine update 3",
+        "mergedAt": "2026-11-04T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 113,
+        "title": "Routine update 4",
+        "mergedAt": "2026-11-05T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 114,
+        "title": "Routine update 5",
+        "mergedAt": "2026-11-06T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 115,
+        "title": "Routine update 6",
+        "mergedAt": "2026-11-07T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 116,
+        "title": "Routine update 7",
+        "mergedAt": "2026-11-08T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 117,
+        "title": "Routine update 8",
+        "mergedAt": "2026-11-09T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 118,
+        "title": "Routine update 9",
+        "mergedAt": "2026-11-10T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 119,
+        "title": "Routine update 10",
+        "mergedAt": "2026-11-11T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 120,
+        "title": "Routine update 11",
+        "mergedAt": "2026-11-12T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 121,
+        "title": "Routine update 12",
+        "mergedAt": "2026-11-13T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 122,
+        "title": "Routine update 13",
+        "mergedAt": "2026-11-14T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 123,
+        "title": "Routine update 14",
+        "mergedAt": "2026-11-15T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 124,
+        "title": "Routine update 15",
+        "mergedAt": "2026-11-16T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 125,
+        "title": "Routine update 16",
+        "mergedAt": "2026-11-17T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 126,
+        "title": "Routine update 17",
+        "mergedAt": "2026-11-18T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 127,
+        "title": "Routine update 18",
+        "mergedAt": "2026-11-19T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 128,
+        "title": "Routine update 19",
+        "mergedAt": "2026-11-20T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 129,
+        "title": "Routine update 20",
+        "mergedAt": "2026-11-21T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 130,
+        "title": "Routine update 21",
+        "mergedAt": "2026-11-22T09:00:00Z",
+        "forClient": "none"
+      },
+      {
+        "repo": "example/client-08-site",
+        "number": 131,
+        "title": "Routine update 22",
+        "mergedAt": "2026-11-23T09:00:00Z",
+        "forClient": "none"
+      }
+    ],
+    "uptime": {
+      "intervalSeconds": 60,
+      "incidents": []
+    },
+    "speed": {
+      "runs": [
+        {
+          "score": 99,
+          "fetchTime": "2026-11-30T00:00:00Z",
+          "url": "https://client-08.example/",
+          "strategy": "mobile"
+        },
+        {
+          "score": 99,
+          "fetchTime": "2026-11-30T01:00:00Z",
+          "url": "https://client-08.example/",
+          "strategy": "mobile"
+        },
+        {
+          "score": 99,
+          "fetchTime": "2026-11-30T02:00:00Z",
+          "url": "https://client-08.example/",
+          "strategy": "mobile"
+        },
+        {
+          "score": 99,
+          "fetchTime": "2026-11-30T03:00:00Z",
+          "url": "https://client-08.example/",
+          "strategy": "mobile"
+        },
+        {
+          "score": 99,
+          "fetchTime": "2026-11-30T04:00:00Z",
+          "url": "https://client-08.example/",
+          "strategy": "mobile"
+        }
+      ]
+    },
+    "search": {
+      "clicks": 271,
+      "impressions": 1459,
+      "queries": [
+        {
+          "query": "search term 1",
+          "clicks": 58,
+          "impressions": 143
+        },
+        {
+          "query": "search term 2",
+          "clicks": 77,
+          "impressions": 103
+        },
+        {
+          "query": "search term 3",
+          "clicks": 26,
+          "impressions": 66
+        },
+        {
+          "query": "search term 4",
+          "clicks": 14,
+          "impressions": 30
+        },
+        {
+          "query": "search term 5",
+          "clicks": 1,
+          "impressions": 22
+        },
+        {
+          "query": "search term 6",
+          "clicks": 3,
+          "impressions": 15
+        },
+        {
+          "query": "search term 7",
+          "clicks": 2,
+          "impressions": 12
+        },
+        {
+          "query": "search term 8",
+          "clicks": 0,
+          "impressions": 11
+        }
+      ]
+    },
+    "analytics": {
+      "sessions": 2157,
+      "source": "cloudflare-web-analytics",
+      "daily": [
+        {
+          "date": "2026-11-01",
+          "sessions": null
+        },
+        {
+          "date": "2026-11-02",
+          "sessions": 89
+        },
+        {
+          "date": "2026-11-03",
+          "sessions": 75
+        },
+        {
+          "date": "2026-11-04",
+          "sessions": 72
+        },
+        {
+          "date": "2026-11-05",
+          "sessions": 77
+        },
+        {
+          "date": "2026-11-06",
+          "sessions": 48
+        },
+        {
+          "date": "2026-11-07",
+          "sessions": 72
+        },
+        {
+          "date": "2026-11-08",
+          "sessions": 73
+        },
+        {
+          "date": "2026-11-09",
+          "sessions": 73
+        },
+        {
+          "date": "2026-11-10",
+          "sessions": 78
+        },
+        {
+          "date": "2026-11-11",
+          "sessions": 103
+        },
+        {
+          "date": "2026-11-12",
+          "sessions": 90
+        },
+        {
+          "date": "2026-11-13",
+          "sessions": 84
+        },
+        {
+          "date": "2026-11-14",
+          "sessions": 73
+        },
+        {
+          "date": "2026-11-15",
+          "sessions": 67
+        },
+        {
+          "date": "2026-11-16",
+          "sessions": null
+        },
+        {
+          "date": "2026-11-17",
+          "sessions": 10
+        },
+        {
+          "date": "2026-11-18",
+          "sessions": 134
+        },
+        {
+          "date": "2026-11-19",
+          "sessions": 79
+        },
+        {
+          "date": "2026-11-20",
+          "sessions": 70
+        },
+        {
+          "date": "2026-11-21",
+          "sessions": 40
+        },
+        {
+          "date": "2026-11-22",
+          "sessions": 70
+        },
+        {
+          "date": "2026-11-23",
+          "sessions": 87
+        },
+        {
+          "date": "2026-11-24",
+          "sessions": 62
+        },
+        {
+          "date": "2026-11-25",
+          "sessions": 105
+        },
+        {
+          "date": "2026-11-26",
+          "sessions": 67
+        },
+        {
+          "date": "2026-11-27",
+          "sessions": 53
+        },
+        {
+          "date": "2026-11-28",
+          "sessions": 86
+        },
+        {
+          "date": "2026-11-29",
+          "sessions": 128
+        },
+        {
+          "date": "2026-11-30",
+          "sessions": 92
+        }
+      ]
+    },
+    "maps": {
+      "latest": {
+        "date": "2026-12-01",
+        "kind": "shop",
+        "points": 49,
+        "phrases": [
+          {
+            "phrase": "barber",
+            "answered": 49,
+            "top3": 1,
+            "ranks": [
+              [
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              [
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              [
+                null,
+                19,
+                19,
+                null,
+                null,
+                null,
+                null
+              ],
+              [
+                null,
+                15,
+                4,
+                1,
+                null,
+                null,
+                null
+              ],
+              [
+                null,
+                20,
+                7,
+                4,
+                14,
+                null,
+                null
+              ],
+              [
+                16,
+                19,
+                10,
+                5,
+                11,
+                null,
+                null
+              ],
+              [
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ]
+            ]
+          },
+          {
+            "phrase": "barbers near me",
+            "answered": 49,
+            "top3": 2
+          },
+          {
+            "phrase": "skin fade",
+            "answered": 49,
+            "top3": 3
+          }
+        ]
+      }
+    },
+    "scorecard": {
+      "ownerGoal": "More bookings for fades and cuts, especially midweek",
+      "window": {
+        "start": "2026-11-01",
+        "end": "2026-11-28",
+        "previousStart": "2026-10-01",
+        "previousEnd": "2026-10-28"
+      },
+      "lead": [
+        "gbp-directions",
+        "gbp-website-taps",
+        "reviews-new"
+      ],
+      "tiles": [
+        {
+          "id": "gbp-directions",
+          "label": "asked Google for directions",
+          "status": "measured",
+          "value": 135,
+          "previous": 166,
+          "daysCovered": 28,
+          "previousDaysCovered": 28,
+          "actions": [
+            {
+              "owner": "us",
+              "text": "Find out why directions and taps fell, then report back."
+            },
+            {
+              "owner": "us",
+              "text": "Check what changed on your Google listing in November, and tell you in your next report."
+            }
+          ]
+        },
+        {
+          "id": "gbp-website-taps",
+          "label": "tapped Website on your Google listing",
+          "status": "measured",
+          "value": 95,
+          "previous": 123,
+          "daysCovered": 28,
+          "previousDaysCovered": 28,
+          "actions": [
+            {
+              "owner": "us",
+              "text": "Find out why directions and taps fell, then report back."
+            },
+            {
+              "owner": "you",
+              "text": "Tick “Show my bookings” after you tap “Yes, start” in the email, so we can see whether fewer taps meant fewer cuts."
+            }
+          ]
+        },
+        {
+          "id": "reviews-new",
+          "label": "new reviews, all five stars",
+          "status": "measured",
+          "value": 51,
+          "previous": 99,
+          "daysCovered": 28,
+          "previousDaysCovered": 28,
+          "actions": [
+            {
+              "owner": "you",
+              "text": "As each customer leaves, point to the review sticker by your door."
+            }
+          ]
+        },
+        {
+          "id": "gbp-views",
+          "label": "times your Google listing was seen",
+          "status": "measured",
+          "value": 1768,
+          "previous": null,
+          "daysCovered": 28,
+          "line": "1,080 of them on Maps.",
+          "actions": []
+        },
+        {
+          "id": "visits",
+          "label": "visits to your site",
+          "status": "measured",
+          "value": 2157,
+          "previous": null,
+          "daysCovered": 28,
+          "line": "Instagram sent more visitors than Google. 2 days in November were not measured.",
+          "actions": [
+            {
+              "owner": "us",
+              "text": "Make you a tagged link for Instagram, so its visits stop hiding."
+            },
+            {
+              "owner": "you",
+              "text": "Put that link in your Instagram bio."
+            }
+          ]
+        },
+        {
+          "id": "search-shown",
+          "label": "times your site showed in Google search",
+          "status": "measured",
+          "value": 1459,
+          "previous": 1495,
+          "daysCovered": 28,
+          "previousDaysCovered": 28,
+          "actions": []
+        },
+        {
+          "id": "search-clicks",
+          "label": "clicks from Google search",
+          "status": "measured",
+          "value": 271,
+          "previous": 318,
+          "daysCovered": 28,
+          "previousDaysCovered": 28,
+          "line": "People who know your name find you first.",
+          "actions": [
+            {
+              "owner": "us",
+              "text": "Suggest homepage wording for your main search, for your yes before it goes live."
+            }
+          ]
+        },
+        {
+          "id": "maps-top3",
+          "label": "spots where you show in the top 3 on the map",
+          "status": "measured",
+          "value": 1,
+          "previous": null,
+          "daysCovered": 1,
+          "unit": "count",
+          "line": "First on Maps at your shop. A few streets away, other barbers come first.",
+          "weak": "Top 3 at 1 of 49 spots for the main search",
+          "actions": [
+            {
+              "owner": "you",
+              "text": "As each customer leaves, point to the review sticker by your door."
+            },
+            {
+              "owner": "us",
+              "text": "Run these maps again on 1 January and show you what moved."
+            }
+          ]
+        },
+        {
+          "id": "reviews-total",
+          "label": "reviews on Google",
+          "status": "measured",
+          "value": 228,
+          "previous": null,
+          "daysCovered": 28,
+          "line": "Every one five stars.",
+          "actions": []
+        },
+        {
+          "id": "reviews-unreplied",
+          "label": "reviews waiting for a reply",
+          "status": "measured",
+          "value": 169,
+          "previous": null,
+          "daysCovered": 28,
+          "weak": "169 of 228 reviews have no reply",
+          "actions": [
+            {
+              "owner": "together",
+              "text": "We write replies to the 169 reviews with no reply yet. You post them, as before.",
+              "ask": "review-replies"
+            }
+          ]
+        },
+        {
+          "id": "online",
+          "label": "online",
+          "status": "measured",
+          "value": 100,
+          "previous": null,
+          "daysCovered": 30,
+          "unit": "percent",
+          "line": "Checked every minute, all month.",
+          "actions": []
+        },
+        {
+          "id": "phone-speed",
+          "label": "speed on phones, out of 100",
+          "status": "measured",
+          "value": 99,
+          "previous": null,
+          "daysCovered": 1,
+          "unit": "score",
+          "line": "We tested 5 times; this is the typical score.",
+          "actions": []
+        },
+        {
+          "id": "bookings",
+          "label": "bookings",
+          "status": "starting",
+          "value": null,
+          "previous": null,
+          "daysCovered": null,
+          "startsWhen": "once you let us see your Square bookings",
+          "actions": []
+        },
+        {
+          "id": "search-positions",
+          "label": "your place on Google for your main searches",
+          "status": "starting",
+          "value": null,
+          "previous": null,
+          "daysCovered": null,
+          "startsWhen": "once our weekly Google position check is proven right",
+          "better": "lower",
+          "unit": "position",
+          "actions": []
+        }
+      ]
+    }
+  },
+  "config": {
+    "slug": "client-08",
+    "name": "Client 08",
+    "contactFirstName": "Sam",
+    "signoffName": "D'mitri",
+    "headline": "Quieter November: fewer directions and website taps",
+    "subhead": "Google figures compare 1 to 28 November with the same days in October.",
+    "note": "Booking on your own site comes back after a real test booking. I'll tell you the date first.",
+    "approvals": [],
+    "urls": {
+      "log": "https://review.example/client-08/log",
+      "webView": "https://review.example/client-08/view"
+    }
+  }
+}

@@ -1,5 +1,17 @@
 # @domandigital/synthetic
 
+## 0.4.0
+
+### Minor Changes
+
+- 90fdaa5: Adds `checksReplayGuard`, a replay guard that asks DD Checks whether a test run id has been seen, so a site needs no replay store of its own.
+
+## 0.3.0
+
+### Minor Changes
+
+- c31349e: `fakeResend()`: a stand-in for Resend for a client's own pull request and deploy test runs, so they send no real email and use none of anyone's allowance. It answers `POST /emails` and `GET /emails/<id>` as Resend does and `GET /messages?runId=` as DD Checks' canary read does, refuses any address that is not a canary's, and can answer `daily_quota_exceeded` to test an allowance alert. Web Fetch only, so it runs in a Worker as well as in Node.
+
 ## 0.2.2
 
 ### Patch Changes
