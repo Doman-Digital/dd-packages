@@ -171,6 +171,8 @@ out with a `maps-left-out` flag for the preview. A previous nought reads "none",
 and a change of one spot (`MAPS_NOISE_SPOTS`) reads "about the same": two grids
 run on the same day differed by that much.
 
+Set `premises: false` on a `shop` grid when customers do not visit the business: the words then say "around you".
+
 **Track record.** Off unless `trackRecordEnabled` is set, and then only with
 `trackRecordMinMonths` full months of joined-up data (default 1). Measured
 outcomes only: uptime checks, a speed band change, verified orders once sales

@@ -32,6 +32,14 @@ describe("Maps tile", () => {
     expect(r.maps?.phrases.every((p) => p.was === undefined)).toBe(true);
   });
 
+  it("never speaks of a shop to a business whose customers do not visit", () => {
+    const r = mapsSummary({ latest: { ...december, premises: false } }, SEND);
+    expect(r.maps?.phrases[0]?.line).toBe(`For 'barber', you show in Google's top three on the map at 1 of 49 spots around you.`);
+    expect(r.maps?.smallPrint).toBe("We searched Google Maps from 49 spots around you on 1 December.");
+    expect(JSON.stringify(r)).not.toMatch(/your shop/);
+    expect(mapsArea({ kind: "shop", premises: true })).toBe("around your shop");
+  });
+
   it("gives the change since last month, and never writes a previous nought as 0", () => {
     const lines = mapsSummary({ latest: december, previous: november }, SEND).maps!.phrases.map((p) => p.line);
     expect(lines[0]).toBe(`For 'barber', you show in Google's top three on the map at 1 of 49 spots around your shop, the same as last month.`);
