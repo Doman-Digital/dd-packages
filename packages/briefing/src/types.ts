@@ -125,6 +125,8 @@ export type MapsGrid = {
   points: number;
   /** For kind "towns": the towns, in the client's words. */
   towns?: string[];
+  /** For kind "shop": false when customers do not visit the business, so the words say "around you". Absent means they do. */
+  premises?: boolean;
   phrases: { phrase: string; answered: number; top3: number; ranks?: MapsRanks; rivals?: MapsRival[] }[];
 };
 

@@ -31,9 +31,9 @@ function list(names: string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** "around your shop", "around Sale", "around Sale, Hale and Altrincham", "across the 4 towns you cover". */
-export function mapsArea(grid: Pick<MapsGrid, "kind" | "towns">): string {
-  if (grid.kind === "shop") return "around your shop";
+/** "around your shop", "around you", "around Sale, Hale and Altrincham", "across the 4 towns you cover". */
+export function mapsArea(grid: Pick<MapsGrid, "kind" | "towns" | "premises">): string {
+  if (grid.kind === "shop") return grid.premises === false ? "around you" : "around your shop";
   const towns = (grid.towns ?? []).filter((t) => t.trim());
   if (towns.length >= 1 && towns.length <= 3) return `around ${list(towns)}`;
   return towns.length ? `across the ${towns.length} towns you cover` : "across the towns you cover";
@@ -135,7 +135,7 @@ export function mapsSummary(input: MapsInput | undefined, sendAt: string): MapsR
   if (unanswered.length) flags.push({ code: "maps-left-out", message: `Maps tile: no measured spot for ${unanswered.map((p) => `"${p}"`).join(", ")}, so ${unanswered.length === 1 ? "it is" : "they are"} left off.` });
   if (!phrases.length) return { flags: [...flags, { code: "maps-left-out", message: "Maps tile left out: no phrase had a measured spot." }] };
 
-  const spots = g.kind === "shop" ? `${g.points} spots around your shop` : `${g.points} spots ${area}`;
+  const spots = `${g.points} spots ${area}`;
   return {
     maps: {
       date: g.date,
