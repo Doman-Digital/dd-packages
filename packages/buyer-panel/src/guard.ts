@@ -134,7 +134,8 @@ export class WriteGuard {
     await context.route("**/*", async (route) => {
       const req = route.request();
       const reason = blockReason({ method: req.method(), url: req.url(), resourceType: req.resourceType() });
-      if (!reason) return route.continue().catch(() => undefined);
+      // fallback, not continue: an earlier route (the Access headers routing) must still see an allowed request.
+      if (!reason) return route.fallback().catch(() => undefined);
       this.add({ kind: "request", method: req.method(), url: req.url(), resourceType: req.resourceType(), reason, page: req.frame().page()?.url() ?? "" });
       return route.abort("blockedbyclient").catch(() => undefined);
     });
