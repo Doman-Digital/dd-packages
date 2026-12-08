@@ -35,7 +35,7 @@
     "prepublishOnly": "pnpm run build"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@cloudflare/vitest-plugin": "^1.10.3",
     "@types/node": "^20.19.43",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
