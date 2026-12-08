@@ -35,6 +35,9 @@ export type {
   UpstashReplayOptions,
 } from "./verify";
 
+export { rejectionResponse } from "./refuse";
+export type { RefusalCode } from "./refuse";
+
 export { checksReplayGuard } from "./checks-replay";
 export type { ChecksReplayOptions } from "./checks-replay";
 
