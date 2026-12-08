@@ -192,6 +192,17 @@ beacon holds codes only (`accepted`, `hostname_mismatch`,
 `delivery_failed`, `captcha_failed`, `synthetic_rejected` plus a `reason`),
 and never personal data.
 
+## Enquiry counts and the "real job?" link
+
+One call for the one email a form sends the business about an enquiry. Add the tags to that send and the link to its body; send nothing else with them (not the visitor's confirmation, not a complaint).
+
+```ts
+const { tags, markUrl } = enquiryNotice({ client: "acme", form: "enquiry", to, cameFrom: data.get("came_from") });
+await sendWithResend({ to, subject, text: `\n\nWas this a real job? `, html, tags });
+```
+
+`client` and `form` are the names DD Checks knows the form by. `cameFrom` is whatever the page posted; only `google-profile`, `search`, `social`, `direct` and `other` are kept (`classifySource` in `@domandigital/journeys` produces them). A canary recipient is marked a test.
+
 ## Keeping the headers out of Sentry and logs
 
 ```ts
