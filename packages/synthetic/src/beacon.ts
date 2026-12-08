@@ -1,4 +1,5 @@
 import { ID_PATTERN, sign, type SyntheticKey } from "./protocol";
+import { scrubText } from "./scrub";
 import { REJECT_REASONS, type RejectReason } from "./verify";
 
 export const DEFAULT_ENDPOINT = "https://checks.domandigital.co.uk";
@@ -52,6 +53,8 @@ export interface BeaconEvent {
   code: BeaconCode;
   /** Required for `synthetic_rejected`: the reason `verify` gave. */
   reason?: RejectReason;
+  /** Only sent with `misconfigured`: a short note, scrubbed and cut to 120 characters. */
+  detail?: string;
 }
 
 export interface PurgeReceipt {
@@ -98,9 +101,13 @@ const REJECT_BEACON_WINDOW_SECONDS = 60;
 const recentRejects = new Map<string, number>();
 
 function rejectBeaconDue(client: string, event: BeaconEvent, nowSeconds: number): boolean {
-  const key = `${client}|${event.form}|${event.reason}`;
+  return beaconDue(`${client}|${event.form}|${event.reason}`, nowSeconds);
+}
+
+function beaconDue(key: string, nowSeconds: number): boolean {
   const last = recentRejects.get(key);
-  if (last !== undefined && nowSeconds - last < REJECT_BEACON_WINDOW_SECONDS) return false;
+  const window = key.startsWith("limiter|") ? LIMITER_BEACON_WINDOW_SECONDS : REJECT_BEACON_WINDOW_SECONDS;
+  if (last !== undefined && nowSeconds - last < window) return false;
   if (recentRejects.size >= 256) recentRejects.clear();
   recentRejects.set(key, nowSeconds);
   return true;
@@ -119,7 +126,7 @@ export function resetRejectBeaconThrottle(): void {
 export function sendBeacon(options: ReporterOptions, event: BeaconEvent): Promise<void> {
   return fireAndForget(options, async () => {
     if (!BEACON_CODES.includes(event.code) || !ID_PATTERN.test(event.form)) return;
-    const payload: { v: 1; client: string; form: string; code: BeaconCode; reason?: RejectReason; ts: number } = {
+    const payload: { v: 1; client: string; form: string; code: BeaconCode; reason?: RejectReason; detail?: string; ts: number } = {
       v: 1,
       client: options.client,
       form: event.form,
@@ -131,8 +138,69 @@ export function sendBeacon(options: ReporterOptions, event: BeaconEvent): Promis
       payload.reason = event.reason;
       if (!rejectBeaconDue(options.client, event, payload.ts)) return;
     }
+    if (event.code === "misconfigured" && typeof event.detail === "string") {
+      const detail = scrubDetail(event.detail);
+      if (detail) payload.detail = detail;
+    }
     await post(options, BEACON_PATH, "beacon", event.form, payload);
   });
+}
+
+const DETAIL_MAX = 120;
+
+/**
+ * A detail is a few words for a person reading the alert, never data from a
+ * visitor or a secret from the site: URLs, addresses, test-header values and
+ * long token-like runs (with a digit or capital) are replaced, anything outside plain text is dropped,
+ * and the result is cut to 120 characters.
+ */
+function scrubDetail(text: string): string {
+  return scrubText(text)
+    .replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[url]")
+    .replace(/[^\s@]+@[^\s@]+/g, "[address]")
+    .replace(/(?=[A-Za-z0-9_+\/=-]*[0-9A-Z])[A-Za-z0-9_+\/=-]{24,}/g, "[token]")
+    .replace(/[^A-Za-z0-9 .,:;_()\[\]/-]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, DETAIL_MAX);
+}
+
+/** The words for an unknown thrown value: an Error's name and message, or a string. Never throws. */
+function describeFault(error: unknown): string {
+  try {
+    if (typeof error === "string") return error;
+    if (error instanceof Error) return `${error.name} ${error.message}`;
+    if (error && typeof error === "object" && "message" in error && typeof error.message === "string") return error.message;
+  } catch {
+    // A hostile getter says nothing: report the bare marker.
+  }
+  return "";
+}
+
+const LIMITER_MARKER = "limiter_store_unreachable";
+const LIMITER_BEACON_WINDOW_SECONDS = 60;
+
+/**
+ * Call this from a form handler when its rate-limit store throws or cannot be
+ * reached. It sends the existing `misconfigured` beacon with the note
+ * `limiter_store_unreachable: <short scrubbed reason>`, so DD Checks hears
+ * that every visitor is being refused (a dead limiter store once refused every
+ * visitor to a site for seven weeks).
+ *
+ * It only reports: it changes no response, returns nothing to branch on, never
+ * throws or rejects, and sends at most once per client and form a minute per
+ * isolate, so a store that stays down is one beacon, not one per visitor.
+ * Pass the caught error as `error`; its text is scrubbed before it leaves.
+ */
+export function reportLimiterUnreachable(options: ReporterOptions, input: { form: string; error?: unknown }): Promise<void> {
+  try {
+    const nowSeconds = Math.floor(options.now ?? Date.now() / 1000);
+    if (!ID_PATTERN.test(input.form) || !beaconDue(`limiter|${options.client}|${input.form}`, nowSeconds)) return Promise.resolve();
+    const why = scrubDetail(describeFault(input.error));
+    return sendBeacon(options, { form: input.form, code: "misconfigured", detail: why ? `${LIMITER_MARKER}: ${why}` : LIMITER_MARKER });
+  } catch {
+    return Promise.resolve();
+  }
 }
 
 /**

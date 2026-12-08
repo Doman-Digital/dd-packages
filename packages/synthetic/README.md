@@ -194,6 +194,20 @@ beacon holds codes only (`accepted`, `hostname_mismatch`,
 `delivery_failed`, `captcha_failed`, `synthetic_rejected` plus a `reason`),
 and never personal data.
 
+### When the rate-limit store is down
+
+If a form handler's limiter store throws or cannot be reached, report it and carry on with whatever the handler already does. This is the fault that once refused every visitor to a site for seven weeks without a sound.
+
+```ts
+try {
+  limited = await limiter.limit(ip);
+} catch (error) {
+  reportLimiterUnreachable(reporter, { form: "contact", error });
+}
+```
+
+It sends the existing `misconfigured` beacon with a short note, `limiter_store_unreachable: <reason>`. The reason comes from the error you pass, with URLs, addresses, test-header values and token-like runs removed, cut to 120 characters. It sends at most one beacon a minute for each client and form in each isolate, so a store that stays down sends one beacon a minute however many visitors arrive. It never throws, returns nothing to branch on, and changes no response. Beacons hold codes only; this note is the one free-text field, and it is sent only with `misconfigured`. DD Checks stores the code today and ignores the note until its receiver reads it.
+
 ## Enquiry counts and the "real job?" link
 
 One call for the one email a form sends the business about an enquiry. Add the tags to that send and the link to its body; send nothing else with them (not the visitor's confirmation, not a complaint).

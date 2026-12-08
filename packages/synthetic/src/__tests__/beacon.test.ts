@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetRejectBeaconThrottle, sendBeacon, sendPurgeReceipt, verify, memoryReplayGuard, type ReporterOptions } from "../index";
+import { reportLimiterUnreachable, resetRejectBeaconThrottle, sendBeacon, sendPurgeReceipt, verify, memoryReplayGuard, type ReporterOptions } from "../index";
 import { KEY_A, NOW } from "./helpers";
 
 function reporter(overrides: Partial<ReporterOptions> = {}) {
@@ -98,5 +98,70 @@ describe("sendPurgeReceipt", () => {
     const boom = vi.fn(async () => { throw new Error("down"); });
     await expect(sendPurgeReceipt({ ...options, fetch: boom as unknown as typeof fetch }, { form: "enquiry", deleted: 1, remaining: 0 })).resolves.toBeUndefined();
     await expect(sendPurgeReceipt(options, undefined as never)).resolves.toBeUndefined();
+  });
+});
+
+describe("reportLimiterUnreachable", () => {
+  const body = (calls: { init: RequestInit }[], i = 0) => JSON.parse(calls[i]!.init.body as string);
+
+  it("sends the existing misconfigured beacon, signed, saying the limiter store is unreachable", async () => {
+    const { options, calls } = reporter();
+    await reportLimiterUnreachable(options, { form: "contact", error: new Error("connect ECONNREFUSED 10.0.0.1:6379") });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe("https://checks.domandigital.co.uk/beacon");
+    expect(body(calls)).toMatchObject({ v: 1, client: "example", form: "contact", code: "misconfigured", ts: NOW });
+    expect(body(calls).detail).toMatch(/^limiter_store_unreachable: /);
+    const result = await verify(
+      { method: "POST", url: calls[0]!.url, headers: new Headers(calls[0]!.init.headers), body: calls[0]!.init.body as string },
+      { keys: [KEY_A], host: "checks.domandigital.co.uk", path: "/beacon", contentTypes: ["application/json"], modes: ["beacon"], replayGuard: memoryReplayGuard(), now: NOW },
+    );
+    expect(result.ok).toBe(true);
+  });
+
+  it("sends the bare marker when no reason is given", async () => {
+    const { options, calls } = reporter();
+    await reportLimiterUnreachable(options, { form: "contact" });
+    expect(body(calls).detail).toBe("limiter_store_unreachable");
+  });
+
+  it("scrubs the reason: URL, token, email and test header value are removed, and it is cut short", async () => {
+    const { options, calls } = reporter();
+    const fakeRun = ["Ab", "Cd"].join("").repeat(8) + "0123456789";
+    const nasty = new Error(`fetch https://eu1-x.upstash.io/get/key?q=${fakeRun} failed for a@b.com x-dd-synth-signature: sig123 ` + "z".repeat(500));
+    await reportLimiterUnreachable(options, { form: "contact", error: nasty });
+    const detail: string = body(calls).detail;
+    expect(detail).not.toMatch(/upstash|AbCdAb|a@b\.com|sig123|https?:/i);
+    expect(detail.length).toBeLessThanOrEqual(120);
+  });
+
+  it("is throttled: one a minute per client and form, again after the window, and apart for another form", async () => {
+    const { options, calls } = reporter();
+    for (let i = 0; i < 20; i++) await reportLimiterUnreachable(options, { form: "contact", error: new Error("down") });
+    expect(calls).toHaveLength(1);
+    await reportLimiterUnreachable(options, { form: "enquiry", error: new Error("down") });
+    expect(calls).toHaveLength(2);
+    await reportLimiterUnreachable({ ...options, now: NOW + 61 }, { form: "contact", error: new Error("down") });
+    expect(calls).toHaveLength(3);
+  });
+
+  it("never throws or rejects: bad form, odd error values, failing fetch, throwing waitUntil", async () => {
+    const { options, calls } = reporter();
+    await expect(reportLimiterUnreachable(options, { form: "Not Valid!" })).resolves.toBeUndefined();
+    expect(calls).toHaveLength(0);
+    const hostile = { get message(): string { throw new Error("boom"); } };
+    for (const error of [undefined, null, 42, "text", hostile, Symbol("s")]) {
+      resetRejectBeaconThrottle();
+      await expect(reportLimiterUnreachable(options, { form: "contact", error })).resolves.toBeUndefined();
+    }
+    const failing = reporter({ fetch: (async () => { throw new Error("offline"); }) as unknown as typeof fetch, waitUntil: () => { throw new Error("no"); } });
+    resetRejectBeaconThrottle();
+    await expect(reportLimiterUnreachable(failing.options, { form: "contact" })).resolves.toBeUndefined();
+  });
+
+  it("only reports: it returns nothing a handler could branch on, and the existing beacon path is unchanged", async () => {
+    const { options, calls } = reporter();
+    expect(await reportLimiterUnreachable(options, { form: "contact" })).toBeUndefined();
+    await sendBeacon(options, { form: "contact", code: "misconfigured" });
+    expect(Object.keys(body(calls, 1)).sort()).toEqual(["client", "code", "form", "ts", "v"]);
   });
 });
