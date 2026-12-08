@@ -22,7 +22,7 @@ pnpm add @domandigital/synthetic
 
 ```ts
 import {
-  verifyRequest, keysFromEnv, turnstileConfigCheck, assertCanaryRecipient,
+  verifyRequest, rejectionResponse, keysFromEnv, turnstileConfigCheck, assertCanaryRecipient,
   syntheticReport, sendBeacon, upstashReplayGuard,
 } from "@domandigital/synthetic";
 
@@ -36,9 +36,11 @@ export async function POST(request: Request) {
   });
 
   if (!verified.ok && verified.rejected) {
-    // Handle as an ordinary request (Turnstile still applies) and tell dd-checks.
     ctx.waitUntil(sendBeacon(reporter, { form: "enquiry", code: "synthetic_rejected", reason: verified.reason }));
   }
+  // A request that claimed to be a DD Checks run and failed is refused, never handled as a visitor's.
+  const refusal = rejectionResponse(verified);
+  if (refusal) return refusal;
 
   const synthetic = verified.ok ? verified.synthetic : null; // frozen; the only source of truth
   // 1. same-origin  2. schema validation
@@ -56,7 +58,7 @@ Rules the code enforces for you:
 
 - **Off by default.** Without `DD_SYNTHETIC_SECRET` (and `DD_SYNTHETIC_KID`) every request is ordinary.
 - **Shape before signature.** Method, host, path and content type are checked before the body is hashed.
-- **A rejected request is an ordinary request**, never a failure. `verify` never throws.
+- **A failed signed request is refused.** `rejectionResponse(verified)` returns a 403 (503 when the replay store is down) with a body of machine codes only, `{"ok":false,"synthetic_rejected":"<code>"}`, or `null` for a visitor's request (no test headers) and for one that verified. A site with no key refuses a request that carries the headers too (`disabled`). `verify` never throws.
 - **The replay guard is required** and runs after the signature, so a forged request cannot burn a real run id.
 - **The body and query are never read** for `synthetic`. The `SyntheticContext` is built only from verified headers and is frozen.
 
