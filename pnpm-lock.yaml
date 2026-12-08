@@ -18,7 +18,7 @@ importers:
         specifier: ^0.18.5
         version: 0.18.5
       '@changesets/cli':
-        specifier: ^3.0.3
+        specifier: ^3.1.0
         version: 3.1.0
       publint:
         specifier: ^0.3.25
@@ -27,7 +27,7 @@ importers:
   packages/briefing:
     devDependencies:
       '@cloudflare/vitest-plugin':
-        specifier: ^1.10.0
+        specifier: ^1.10.3
         version: 1.10.3(@types/node@20.19.43)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@7.3.8(@types/node@20.19.43)(yaml@2.9.1)))
       '@types/node':
         specifier: ^20.19.43
@@ -51,7 +51,7 @@ importers:
         specifier: ^0.137.0
         version: 0.137.0(zod@4.6.6)
       '@aws-sdk/client-bedrock-runtime':
-        specifier: ^3.1178.0
+        specifier: ^3.1185.0
         version: 3.1185.0
       playwright:
         specifier: ^1.65.2
@@ -143,7 +143,7 @@ importers:
   packages/journeys:
     devDependencies:
       '@cloudflare/vitest-plugin':
-        specifier: ^1.10.0
+        specifier: ^1.10.3
         version: 1.10.3(@types/node@20.19.43)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@7.3.8(@types/node@20.19.43)(yaml@2.9.1)))
       tsup:
         specifier: ^8.5.1
@@ -189,16 +189,16 @@ importers:
         version: 4.6.0
     devDependencies:
       '@sentry/browser':
-        specifier: ^11.19.0
+        specifier: ^11.23.0
         version: 11.23.0
       '@sentry/browser-v10':
         specifier: npm:@sentry/browser@^10.78.0
         version: '@sentry/browser@10.78.0'
       '@sentry/cloudflare':
-        specifier: ^11.19.0
+        specifier: ^11.23.0
         version: 11.23.0(rollup@4.70.0)(vite@7.3.8(@types/node@20.19.43)(yaml@2.9.1))
       '@sentry/core':
-        specifier: ^11.19.0
+        specifier: ^11.23.0
         version: 11.23.0
       '@sentry/core-v10':
         specifier: npm:@sentry/core@^10.78.0
@@ -234,7 +234,7 @@ importers:
   packages/synthetic:
     devDependencies:
       '@cloudflare/vitest-plugin':
-        specifier: ^1.10.0
+        specifier: ^1.10.3
         version: 1.10.3(@types/node@20.19.43)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@7.3.8(@types/node@20.19.43)(yaml@2.9.1)))
       '@types/node':
         specifier: ^20.19.43
