@@ -1,5 +1,12 @@
 # @domandigital/sentry
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [0d14cf8]
+  - @domandigital/synthetic@0.5.0
+
 ## 0.2.2
 
 ### Patch Changes
