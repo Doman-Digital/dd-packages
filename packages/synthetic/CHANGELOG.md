@@ -1,5 +1,11 @@
 # @domandigital/synthetic
 
+## 0.5.0
+
+### Minor Changes
+
+- 0d14cf8: `enquiryNotice`: the Resend tags and "real job?" link a form adds to its notice to the business, for DD Checks enquiry counts (DOM-18576).
+
 ## 0.4.0
 
 ### Minor Changes
