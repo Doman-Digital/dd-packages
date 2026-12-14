@@ -65,7 +65,8 @@ export function validateProtectedConfig(wrangler, protection) {
   if (!appName || !/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(teamDomain || "") || !/^[a-f0-9-]{36}$/.test(reviewerGroupId || "")) fail("invalid Access application, team or reviewer group");
   if (wrangler.workers_dev !== false || wrangler.preview_urls !== false) fail("workers_dev and preview_urls must both be false");
   if (wrangler.route != null || !same(wrangler.routes, [{ pattern: hostname, custom_domain: true }])) fail("exactly one matching custom staging route is required");
-  if (wrangler.env && Object.keys(wrangler.env).length) fail("named Wrangler environments are not supported for protected previews");
+  if (Object.keys(wrangler.env || {}).some((name) => name !== "review")) fail("named Wrangler environments are not supported for protected previews, except review");
+  if (wrangler.env?.review && ["route", "routes", "custom_domain"].some((key) => key in wrangler.env.review)) fail("the review environment may not carry a route or custom domain");
   if (!/^[a-z0-9-]+$/.test(wrangler.name || "") || wrangler.name !== protection.workerName) fail("the exact registered staging Worker name is required");
   if (!Array.isArray(probePaths) || probePaths.length < 3 || !probePaths.includes("/") || probePaths.some(p => typeof p !== "string" || !/^\/(?!\/)[A-Za-z0-9_./-]*$/.test(p) || p.includes(".."))) fail("probePaths must include the root, a real page and a real asset, with local absolute paths only");
   if (!probePaths.some(p => /\.[a-z0-9]+$/i.test(p)) || !probePaths.some(p => p !== "/" && !/\.[a-z0-9]+$/i.test(p))) fail("probePaths need both a page and an asset");

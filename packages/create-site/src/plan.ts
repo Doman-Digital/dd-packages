@@ -60,6 +60,7 @@ const PM_ADD: Record<Project["packageManager"], { add: string[]; dev: string }> 
 
 const HOUSE_IMPORT = "@docs/HOUSE.md";
 
+
 const specs = (deps: Record<string, string>) => Object.entries(deps).map(([name, range]) => `${name}@${range}`);
 
 function hasWorkflows(root: string): boolean {
