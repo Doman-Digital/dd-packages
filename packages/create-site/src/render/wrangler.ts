@@ -1,7 +1,7 @@
-// The site's wrangler config (Astro sites only), written when the site has none. It serves dist/ from a
-// Worker (worker/review.mjs). The live environment is the top level and sets no review variable; the
-// `review` environment is the only one that sets REVIEW_PORTAL_ORIGIN, so only it may be framed.
-// The README's review deployments section says how it is switched on.
+// The reference wrangler config for an Astro site's review deployment. It is NOT written by the scaffold: a
+// Worker needs a deploy path registered in dd-repo-registry (deploys.json, rule CF-001) before it exists, so
+// the README gives this config to paste in once that is done. The live top level answers on no workers.dev
+// address and sets no review variable; only env.review sets REVIEW_PORTAL_ORIGIN and answers on workers.dev.
 
 import type { Answers } from "../answers.js";
 
@@ -21,7 +21,8 @@ export function renderWrangler(answers: Answers, today: string): string {
     compatibility_date: today,
     main: "worker/review.mjs",
     assets: { directory: "./dist", binding: "ASSETS", run_worker_first: true },
-    workers_dev: true,
+    workers_dev: false,
+    preview_urls: false,
     env: {
       review: {
         name: `${name}-review`,

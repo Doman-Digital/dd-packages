@@ -13,7 +13,6 @@ import { LABEL_PATH, renderLabel } from "./label.js";
 import type { StartInfo } from "./label.js";
 import { hasDependency, patchPackageJson } from "./package-json.js";
 import { renderFacts, renderLinks, renderProgramme, renderRedirects, renderRoutes, renderSheets } from "./render/data.js";
-import { renderWrangler } from "./render/wrangler.js";
 import { renderBaseline, renderChecklist, renderDirection, renderHouseMd, renderWorkflow } from "./render/docs.js";
 import type { Visibility } from "./render/docs.js";
 import { patchPnpmWorkspace } from "./pnpm-workspace.js";
@@ -61,7 +60,6 @@ const PM_ADD: Record<Project["packageManager"], { add: string[]; dev: string }> 
 
 const HOUSE_IMPORT = "@docs/HOUSE.md";
 
-const WRANGLER_FILES = ["wrangler.jsonc", "wrangler.json", "wrangler.toml"];
 
 const specs = (deps: Record<string, string>) => Object.entries(deps).map(([name, range]) => `${name}@${range}`);
 
@@ -132,14 +130,6 @@ export function planScaffold(project: Project, answers: Answers, options: PlanOp
   );
   if (!answers.programme && !programmeIssueIn(root)) {
     notes.push("site.programme.json names no programme issue, so the build refuses to run. Open the programme from the Site programme template in Linear and put its id in issue.");
-  }
-
-  // The Worker that serves dist/ and carries the review environment (README: review deployments). Astro only:
-  // the Next template has no Worker entry yet.
-  if (project.framework === "astro") {
-    const existing = WRANGLER_FILES.find((f) => existsSync(join(root, f)));
-    if (existing) notes.push(`${existing} already exists, so no wrangler config was written; the review environment needs adding by hand (README: review deployments)`);
-    else files.push({ path: "wrangler.jsonc", contents: renderWrangler(answers, options.today), data: false });
   }
 
   const workflowPath = ".github/workflows/seo-check.yml";

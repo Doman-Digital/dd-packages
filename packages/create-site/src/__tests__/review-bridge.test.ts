@@ -1,12 +1,14 @@
 // The review deployment of a scaffolded Astro site: the wrangler review environment, and the Worker that
 // frames only by the portal there and nowhere else. The live environment must pass through untouched.
 
-import { readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, afterEach, describe, expect, test, vi } from "vitest";
 // @ts-expect-error template module is intentionally untyped
 import { validateProtectedConfig } from "../../templates/shared/scripts/gates/protected-preview.mjs";
+import type { Answers } from "../answers";
+import { renderWrangler } from "../render/wrangler";
 import { run } from "../run";
 import { captureIo, cleanup, makeProject, writeAnswers } from "./fixtures";
 
@@ -26,7 +28,7 @@ async function scaffold(): Promise<string> {
   return root;
 }
 
-const wranglerOf = (root: string) => JSON.parse(readFileSync(join(root, "wrangler.jsonc"), "utf8"));
+const wranglerOf = (): any => JSON.parse(renderWrangler({ siteUrl: "https://acme-electrical.example" } as Answers, "2026-12-14"));
 const workerOf = async (root: string) => (await import(pathToFileURL(join(root, "worker/review.mjs")).href)).default;
 
 /** A site's assets as the Worker sees them: a page with the given headers. */
@@ -36,17 +38,26 @@ const assets = (headers: Record<string, string>) => ({
 const SITE_HEADERS = { "X-Frame-Options": "DENY", "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'" };
 
 describe("wrangler review environment", () => {
-  test("only the review environment sets REVIEW_PORTAL_ORIGIN; the live top level does not", async () => {
-    const config = wranglerOf(await scaffold());
+  test("only the review environment sets REVIEW_PORTAL_ORIGIN and answers on workers.dev; the live top level does not", () => {
+    const config = wranglerOf();
     expect(config.env.review.vars.REVIEW_PORTAL_ORIGIN).toBe(PORTAL);
-    expect(config.vars?.REVIEW_PORTAL_ORIGIN).toBeUndefined();
+    expect(config.vars).toBeUndefined();
+    expect(config.workers_dev).toBe(false);
+    expect(config.preview_urls).toBe(false);
+    expect(config.env.review.workers_dev).toBe(true);
     expect(config.env.review.name).toBe(`${config.name}-review`);
     expect(config.routes).toBeUndefined();
     expect(config.env.review.routes).toBeUndefined();
   });
 
+  test("the scaffold writes no wrangler config, so no Worker appears without a registered deploy path (CF-001)", async () => {
+    const root = await scaffold();
+    expect(existsSync(join(root, "wrangler.jsonc"))).toBe(false);
+    expect(existsSync(join(root, "worker/review.mjs"))).toBe(true);
+  });
+
   test("the review environment passes the protected-staging check, and a route on it is refused", async () => {
-    const config = wranglerOf(await scaffold());
+    const config = wranglerOf();
     const hostname = "staging.acme.example";
     const accountId = "0".repeat(32);
     const protection = { gateKey: "acme", hostname, accountId, workerName: "acme-staging", appName: "acme", teamDomain: "acme.cloudflareaccess.com", reviewerGroupId: "00000000-0000-0000-0000-000000000000", probePaths: ["/", "/about", "/favicon.ico"] };
