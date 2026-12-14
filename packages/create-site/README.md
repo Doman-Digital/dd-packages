@@ -155,6 +155,12 @@ Capture the live site's claims with `dd-claims` before anything else changes.
 - Invent an answer. With `--yes` or no terminal, a missing required answer is
   an error that names the flag.
 
+## Review deployments (Astro)
+
+An Astro site gets `wrangler.jsonc` (only when it has no wrangler config) and `worker/review.mjs`. The Worker serves `dist/`. The live environment sets no review variable and passes every response through unchanged. The `review` environment sets `REVIEW_PORTAL_ORIGIN` to the portal, and there, and only there, the page may be framed by that origin: the portal's review bridge is served from the site's own origin and added to each HTML page, so no copy of the bridge is in the site. The bridge is read from the portal at run time, so there is one source.
+
+To switch a review deployment on: deploy the `review` environment with `REVIEW_VERSION` set to the build commit (`wrangler deploy --env review --var REVIEW_VERSION:<commit>`). With no version the bridge is not injected. On the portal side, the project needs Website reviews, with the review site's exact `https://` origin in its permitted origins, for client sign-off; a team-only round needs the host in dd-repo-registry `review_hosts`. Next sites have no Worker and no review deployment yet.
+
 ## Flags
 
 ```

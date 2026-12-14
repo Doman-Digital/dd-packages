@@ -99,6 +99,7 @@ export function layoutFor(project: Project): Layout {
       { template: "astro/pages/resources/index.astro", dest: "src/pages/resources/index.astro" },
       { template: "astro/components/CookieBanner.astro", dest: "src/components/CookieBanner.astro" },
       { template: "astro/components/WebAnalytics.astro", dest: "src/components/WebAnalytics.astro" },
+      { template: "astro/worker/review.mjs", dest: "worker/review.mjs" },
       ...["privacy", "cookies", "terms", "accessibility"].map((page) => ({ template: `astro/pages/${page}.astro`, dest: `src/pages/${page}.astro` })),
     ],
   };
