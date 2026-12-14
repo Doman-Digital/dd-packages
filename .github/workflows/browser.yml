@@ -30,6 +30,7 @@ concurrency:
 
 jobs:
   craft-browser:
+    # dd: allow CI-038 until=2027-03-31 path-filtered to the three packages whose rendered-page tests need Chromium, about two minutes, on a public repo with no merge queue to defer it to; it is the only run of those tests before a merge
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
