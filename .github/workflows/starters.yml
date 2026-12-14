@@ -44,6 +44,7 @@ permissions:
 
 jobs:
   starter:
+    # dd: allow CI-038 until=2027-03-31 path-filtered to create-site, about a minute a starter, on a public repo with no merge queue to defer it to; it is the only check that scaffolds and builds a site before a merge, and it caught CF-001 on dd-packages#274
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
