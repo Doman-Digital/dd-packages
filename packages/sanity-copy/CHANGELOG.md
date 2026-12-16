@@ -1,5 +1,12 @@
 # @domandigital/sanity-copy
 
+## 0.4.15
+
+### Patch Changes
+
+- Updated dependencies [9e286bf]
+  - @domandigital/craft@0.26.0
+
 ## 0.4.14
 
 ### Patch Changes
