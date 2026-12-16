@@ -45,6 +45,16 @@
         "default": "./dist/phone.cjs"
       }
     },
+    "./enquiry": {
+      "import": {
+        "types": "./dist/enquiry.d.ts",
+        "default": "./dist/enquiry.js"
+      },
+      "require": {
+        "types": "./dist/enquiry.d.cts",
+        "default": "./dist/enquiry.cjs"
+      }
+    },
     "./package.json": "./package.json",
     "./craft.css": "./css/craft.css",
     "./craft.tailwind.css": "./css/craft.tailwind.css",
