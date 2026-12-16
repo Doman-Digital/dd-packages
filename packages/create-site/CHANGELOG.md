@@ -1,5 +1,11 @@
 # @domandigital/create-site
 
+## 0.13.1
+
+### Patch Changes
+
+- 9e286bf: A new site installs `@domandigital/craft@^0.26.0`, which adds `@domandigital/craft/enquiry` (DOM-19371).
+
 ## 0.13.0
 
 ### Minor Changes
