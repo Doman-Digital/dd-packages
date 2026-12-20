@@ -184,7 +184,8 @@ same answers the site was made with (`--answers`).
 `--answers` takes a JSON file with any of `legalName`, `tradingName`,
 `siteUrl`, `sector`, `description`, `phone`, `email`, `locality`,
 `postalCode`, `serviceAreas`, `registers` (ids from `src/sectors.ts`) and
-`previousHosts`, `programme` (the Linear issue, like `--programme`), and the
+`previousHosts`, `programme` (the Linear issue, like `--programme`), `person`
+(see below), and the
 declared technology: `host` (`cloudflare` also becomes the preview
 host in `site.programme.json`), `dns`, `cms`,
 `analytics` (a list, e.g. `["ga4", "gtm", "posthog"]`), `errorMonitoring` and
@@ -196,6 +197,22 @@ run with exit code 2 before anything is written.
 
 Exit codes: 0 done, 1 refused (nothing written), 2 usage error, 3 `--check`
 found work to do.
+
+### A site that is a person
+
+A personal site has no business behind it, so its JSON-LD should not claim
+one. Give the answers file a `person`: a name, or an object with `name` and
+any of `alternateName`, `jobTitle`, `homeLocation` (a town), `profilePath`
+(the page about them, default `/`) and `slug` (default from the name). The
+facts file gets a `person` block, and `page-graph.ts` builds every page around
+that Person with `@domandigital/graph`'s person mode. The Person is the
+graph's only entity, the WebSite is published by them, and the page at
+`profilePath` is a ProfilePage. Live profiles still become `sameAs`.
+
+An existing site becomes a person by adding the same block to its own
+`site.facts.ts` (`slug`, `name`, `alternateName`, `jobTitle`, `homeLocation`,
+`profilePath`; unknown is `null`). The managed files are not touched, so
+`--check` stays clean. It needs `@domandigital/graph` 0.8 or later.
 
 ## Supported projects
 

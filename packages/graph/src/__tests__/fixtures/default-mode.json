@@ -1,0 +1,469 @@
+{
+  "ids": {
+    "org": "https://example-electrician.co.uk/#organization",
+    "website": "https://example-electrician.co.uk/#website",
+    "person": "https://example-electrician.co.uk/#person-x",
+    "service": "https://example-electrician.co.uk/#service-x",
+    "product": "https://example-electrician.co.uk/#product-x",
+    "place": "https://example-electrician.co.uk/#place-x",
+    "article": "https://example-electrician.co.uk/#article-x",
+    "breadcrumb": "https://example-electrician.co.ukx#breadcrumb",
+    "webpage": "https://example-electrician.co.ukx#webpage"
+  },
+  "organization": {
+    "@type": [
+      "LocalBusiness",
+      "Electrician"
+    ],
+    "@id": "https://example-electrician.co.uk/#organization",
+    "name": "Acme Electrical",
+    "description": "Domestic and commercial electricians.",
+    "url": "https://example-electrician.co.uk",
+    "legalName": "Acme Electrical Ltd",
+    "alternateName": "Acme",
+    "telephone": "+44 20 0000 0000",
+    "email": "hello@example-electrician.co.uk",
+    "logo": "https://example-electrician.co.uk/logo.png",
+    "image": [
+      "https://example-electrician.co.uk/van.jpg"
+    ],
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "1 High Street",
+      "addressLocality": "Uxbridge",
+      "addressRegion": "Greater London",
+      "postalCode": "UB8 1AA",
+      "addressCountry": "GB"
+    },
+    "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": "51.5",
+      "longitude": "-0.48"
+    },
+    "priceRange": "££",
+    "openingHours": "Mo-Fr 08:00-17:00",
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "Monday"
+        ],
+        "opens": "08:00",
+        "closes": "17:00"
+      }
+    ],
+    "areaServed": [
+      {
+        "@type": "City",
+        "name": "Uxbridge"
+      },
+      {
+        "@type": "City",
+        "name": "Hillingdon"
+      }
+    ],
+    "sameAs": [
+      "https://www.facebook.com/acme"
+    ],
+    "foundingDate": "2018",
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "bestRating": 5,
+      "worstRating": 1,
+      "ratingValue": 4.9,
+      "reviewCount": 12
+    },
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "Services",
+      "itemListElement": [
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@id": "https://example-electrician.co.uk/#service-rewiring"
+          }
+        }
+      ]
+    },
+    "founder": {
+      "@id": "https://example-electrician.co.uk/#person-jo"
+    },
+    "contactPoint": [
+      {
+        "@type": "ContactPoint",
+        "contactType": "customer service",
+        "email": "a@b.c",
+        "telephone": "1",
+        "areaServed": "GB",
+        "availableLanguage": [
+          "en"
+        ]
+      }
+    ],
+    "identifier": [
+      {
+        "@type": "PropertyValue",
+        "propertyID": "Companies House",
+        "name": "Company number",
+        "value": "123",
+        "url": "https://x.test"
+      }
+    ],
+    "hasMap": "https://maps.example/acme",
+    "paymentAccepted": "Cash, Card",
+    "currenciesAccepted": "GBP"
+  },
+  "spine": [
+    {
+      "@type": "LocalBusiness",
+      "@id": "https://example-electrician.co.uk/#organization",
+      "name": "Acme",
+      "description": "x",
+      "url": "https://example-electrician.co.uk"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://example-electrician.co.uk/#website",
+      "name": "Acme",
+      "url": "https://example-electrician.co.uk",
+      "publisher": {
+        "@id": "https://example-electrician.co.uk/#organization"
+      }
+    }
+  ],
+  "website": {
+    "@type": "WebSite",
+    "@id": "https://example-electrician.co.uk/#website",
+    "name": "Acme Electrical",
+    "url": "https://example-electrician.co.uk",
+    "publisher": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    },
+    "description": "Electricians in Uxbridge.",
+    "inLanguage": "en-GB",
+    "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "https://example-electrician.co.uk/book"
+      },
+      "result": {
+        "@type": "Reservation"
+      }
+    }
+  },
+  "websiteMinimal": {
+    "@type": "WebSite",
+    "@id": "https://example-electrician.co.uk/#website",
+    "name": "Acme",
+    "url": "https://example-electrician.co.uk",
+    "publisher": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    }
+  },
+  "person": {
+    "@type": "Person",
+    "@id": "https://example-electrician.co.uk/#person-jo",
+    "name": "Jo Bloggs",
+    "worksFor": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    },
+    "jobTitle": "Electrician",
+    "description": "Founder.",
+    "image": "https://example-electrician.co.uk/jo.jpg",
+    "sameAs": [
+      "https://www.linkedin.com/in/jo"
+    ],
+    "identifier": [
+      {
+        "@type": "PropertyValue",
+        "propertyID": "NICEIC",
+        "value": "123",
+        "url": "https://niceic.test"
+      }
+    ],
+    "hasCredential": [
+      {
+        "@type": "EducationalOccupationalCredential",
+        "credentialCategory": "Registration",
+        "name": "NICEIC Approved Contractor",
+        "identifier": "123",
+        "url": "https://niceic.test"
+      }
+    ],
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "Jo's services",
+      "itemListElement": [
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@id": "https://example-electrician.co.uk/#service-rewiring"
+          }
+        }
+      ]
+    }
+  },
+  "personMinimal": {
+    "@type": "Person",
+    "@id": "https://example-electrician.co.uk/#person-jo",
+    "name": "Jo Bloggs",
+    "worksFor": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    }
+  },
+  "place": {
+    "@type": "Place",
+    "@id": "https://example-electrician.co.uk/#place-uxbridge",
+    "name": "Uxbridge",
+    "description": "Town.",
+    "additionalProperty": {
+      "@type": "PropertyValue",
+      "name": "postcodeArea",
+      "value": "UB8"
+    },
+    "containedInPlace": {
+      "@type": "AdministrativeArea",
+      "name": "Greater London"
+    }
+  },
+  "service": {
+    "@type": "Service",
+    "@id": "https://example-electrician.co.uk/#service-rewiring",
+    "name": "Rewiring",
+    "url": "https://example-electrician.co.uk/services/rewiring",
+    "provider": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    },
+    "description": "Full rewires.",
+    "serviceType": "Electrical",
+    "offers": {
+      "@type": "Offer",
+      "price": "2500.00",
+      "priceCurrency": "GBP",
+      "description": "per house"
+    }
+  },
+  "faq": {
+    "@type": "FAQPage",
+    "@id": "https://example-electrician.co.uk/faq#faq",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Q?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A."
+        }
+      }
+    ],
+    "speakable": {
+      "@type": "SpeakableSpecification",
+      "cssSelector": [
+        "[data-speakable-question]",
+        "[data-speakable-answer]"
+      ]
+    }
+  },
+  "breadcrumbs": {
+    "@type": "BreadcrumbList",
+    "@id": "https://example-electrician.co.uk/x#breadcrumb",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://example-electrician.co.uk"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Here"
+      }
+    ]
+  },
+  "itemList": {
+    "@type": "ItemList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "A",
+        "url": "https://example-electrician.co.uk/a"
+      }
+    ]
+  },
+  "article": {
+    "@type": "Article",
+    "@id": "https://example-electrician.co.uk/#article-guide",
+    "headline": "Guide",
+    "publisher": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    },
+    "isPartOf": {
+      "@id": "https://example-electrician.co.uk/#website"
+    },
+    "description": "About.",
+    "datePublished": "2026-01-01",
+    "dateModified": "2026-02-01",
+    "image": [
+      "https://example-electrician.co.uk/g.jpg"
+    ],
+    "author": {
+      "@id": "https://example-electrician.co.uk/#person-jo"
+    },
+    "speakable": {
+      "@type": "SpeakableSpecification",
+      "cssSelector": [
+        "h1"
+      ]
+    }
+  },
+  "webPage": {
+    "@type": "WebPage",
+    "@id": "https://example-electrician.co.uk/#webpage",
+    "url": "https://example-electrician.co.uk",
+    "name": "Home",
+    "isPartOf": {
+      "@id": "https://example-electrician.co.uk/#website"
+    },
+    "about": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    },
+    "description": "Home.",
+    "dateModified": "2026-01-01",
+    "inLanguage": "en-GB",
+    "speakable": {
+      "@type": "SpeakableSpecification",
+      "cssSelector": [
+        "h1"
+      ]
+    }
+  },
+  "contactPage": {
+    "@type": "ContactPage",
+    "@id": "https://example-electrician.co.uk/contact#webpage",
+    "url": "https://example-electrician.co.uk/contact",
+    "name": "Contact",
+    "isPartOf": {
+      "@id": "https://example-electrician.co.uk/#website"
+    },
+    "mainEntity": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    }
+  },
+  "collectionPage": {
+    "@type": "CollectionPage",
+    "@id": "https://example-electrician.co.uk/services#webpage",
+    "url": "https://example-electrician.co.uk/services",
+    "name": "Services",
+    "isPartOf": {
+      "@id": "https://example-electrician.co.uk/#website"
+    },
+    "about": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    },
+    "mainEntity": {
+      "@type": "ItemList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "A",
+          "url": "https://example-electrician.co.uk/a"
+        }
+      ]
+    },
+    "inLanguage": "en-GB"
+  },
+  "review": {
+    "@type": "Review",
+    "itemReviewed": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    },
+    "author": {
+      "@type": "Person",
+      "name": "Sam"
+    },
+    "reviewBody": "Great.",
+    "reviewRating": {
+      "@type": "Rating",
+      "ratingValue": 5,
+      "bestRating": 5,
+      "worstRating": 1
+    },
+    "url": "https://g.page/r/x",
+    "datePublished": "2026-01-01",
+    "comment": {
+      "@type": "Comment",
+      "text": "Thanks.",
+      "author": {
+        "@id": "https://example-electrician.co.uk/#organization"
+      },
+      "dateCreated": "2026-01-02"
+    }
+  },
+  "product": {
+    "@type": "Product",
+    "@id": "https://example-electrician.co.uk/#product-van",
+    "name": "Van hire",
+    "url": "https://example-electrician.co.uk/van",
+    "image": "https://example-electrician.co.uk/van.jpg",
+    "brand": {
+      "@type": "Brand",
+      "name": "Ford"
+    },
+    "category": "Vans",
+    "description": "A van.",
+    "additionalProperty": [
+      {
+        "@type": "PropertyValue",
+        "name": "Engine",
+        "value": "2.0"
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "priceCurrency": "GBP",
+      "price": "80.00",
+      "availability": "https://schema.org/PreOrder",
+      "url": "https://example-electrician.co.uk/van",
+      "priceSpecification": {
+        "@type": "UnitPriceSpecification",
+        "price": "80.00",
+        "priceCurrency": "GBP",
+        "unitText": "DAY"
+      },
+      "availabilityStarts": "2026-10-01",
+      "seller": {
+        "@id": "https://example-electrician.co.uk/#organization"
+      }
+    },
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "ratingValue": "4.8",
+      "reviewCount": "20"
+    }
+  },
+  "software": {
+    "@type": "SoftwareApplication",
+    "@id": "https://example-electrician.co.uk/#product-app",
+    "name": "App",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "description": "An app.",
+    "url": "https://example-electrician.co.uk/app",
+    "publisher": {
+      "@id": "https://example-electrician.co.uk/#organization"
+    },
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Monthly",
+        "price": "10.00",
+        "priceCurrency": "GBP",
+        "url": "https://example-electrician.co.uk/app/buy"
+      }
+    ]
+  }
+}

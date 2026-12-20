@@ -1,5 +1,5 @@
-export { createGraphIds } from "./ids";
-export type { GraphIds } from "./ids";
+export { createGraphIds, siteEntityId } from "./ids";
+export type { GraphIds, GraphIdsOptions } from "./ids";
 
 export { buildGraph, findGraphIssues } from "./graph";
 export type { FindGraphIssuesOptions, JsonLdGraph, JsonLdNode } from "./graph";
@@ -16,6 +16,7 @@ export {
   buildPerson,
   buildPlace,
   buildProduct,
+  buildProfilePage,
   buildReview,
   buildService,
   buildSoftwareApplication,
@@ -33,6 +34,7 @@ export type {
   PersonInput,
   PlaceInput,
   ProductInput,
+  ProfilePageInput,
   ReviewInput,
   ServiceInput,
   SoftwareApplicationInput,

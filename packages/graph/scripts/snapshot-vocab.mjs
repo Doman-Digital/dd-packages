@@ -29,7 +29,7 @@ const EMITTED_TYPES = [
   "GeoCoordinates", "ItemList", "ListItem", "LocalBusiness", "Offer", "OfferCatalog",
   "OpeningHoursSpecification", "Organization", "Person", "Place", "PostalAddress", "Product",
   "PropertyValue", "Question", "Rating", "Reservation", "ReserveAction", "Review", "SearchAction",
-  "Service", "SoftwareApplication", "SpeakableSpecification", "UnitPriceSpecification",
+  "ProfilePage", "Service", "SoftwareApplication", "SpeakableSpecification", "UnitPriceSpecification",
   "WebPage", "WebSite",
 ];
 

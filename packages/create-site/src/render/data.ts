@@ -70,9 +70,24 @@ export const facts: SiteFacts = {
   // The site's Cloudflare Web Analytics token (a public id). Add the site in
   // Cloudflare's Web Analytics with the manual setup, never automatic setup.
   // launch:check fails until it is set.
-  webAnalytics: { token: null },
+  webAnalytics: { token: null },${a.person ? renderPerson(a.person) : ""}
 };
 `;
+}
+
+function renderPerson(p: NonNullable<Answers["person"]>): string {
+  return `
+  // This site is a person's own, not a business's: JSON-LD centres on this
+  // Person, with no Organization node, and the page at profilePath is a
+  // ProfilePage about them. Never change slug once the site is live.
+  person: {
+    slug: ${JSON.stringify(p.slug)},
+    name: ${JSON.stringify(p.name)},
+    alternateName: ${q(p.alternateName)},
+    jobTitle: ${q(p.jobTitle)},
+    homeLocation: ${q(p.homeLocation)},
+    profilePath: ${JSON.stringify(p.profilePath)},
+  },`;
 }
 
 export function renderRoutes(

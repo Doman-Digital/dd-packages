@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGraphIds } from "../ids";
+import { createGraphIds, siteEntityId } from "../ids";
 import { buildGraph, findGraphIssues } from "../graph";
 import {
   buildArticle,
@@ -13,6 +13,7 @@ import {
   buildPerson,
   buildPlace,
   buildProduct,
+  buildProfilePage,
   buildReview,
   buildService,
   buildSoftwareApplication,
@@ -964,5 +965,95 @@ describe("findGraphIssues self-serving reviews", () => {
     );
     const graph = buildGraph([buildOrganization(ORG_INPUT, ids), product]);
     expect(findGraphIssues(graph, { siteEntityId: ids.org })).toEqual([]);
+  });
+});
+
+describe("person mode", () => {
+  const PERSON_URL = "https://jo-bloggs.example";
+  const ids = createGraphIds(PERSON_URL, { person: "jo-bloggs" });
+  const personId = `${PERSON_URL}/#person-jo-bloggs`;
+  const person = buildPerson(
+    { name: "Jo Bloggs", slug: "jo-bloggs", alternateName: "Joanna Bloggs", url: PERSON_URL, jobTitle: "Designer", homeLocation: "Manchester" },
+    ids,
+  );
+  const website = buildWebsite({ name: "Jo Bloggs", url: PERSON_URL, inLanguage: "en-GB" }, ids);
+
+  it("builds WebSite, Person, WebPage and ProfilePage into one graph with no unresolved or duplicate @id", () => {
+    // The WebPage and the ProfilePage are two different pages: one path gets
+    // one page node, since both take ids.webpage(path).
+    const graph = buildGraph([
+      website,
+      person,
+      buildWebPage({ path: "/notes", url: `${PERSON_URL}/notes`, name: "Notes" }, ids),
+      buildProfilePage({ path: "/", url: PERSON_URL, name: "Jo Bloggs" }, ids),
+    ]);
+    expect(findGraphIssues(graph, { siteEntityId: siteEntityId(ids) })).toEqual([]);
+    const types = graph["@graph"].flatMap((n) => [n["@type"]].flat());
+    expect(types).toEqual(["WebSite", "Person", "WebPage", "ProfilePage"]);
+    expect(JSON.stringify(graph)).not.toContain("#organization");
+  });
+
+  it("points publisher, about and mainEntity at the Person, and leaves out worksFor", () => {
+    expect(website.publisher).toEqual({ "@id": personId });
+    expect(buildWebPage({ path: "/x", url: "u", name: "n" }, ids).about).toEqual({ "@id": personId });
+    expect(buildProfilePage({ path: "/", url: PERSON_URL, name: "Jo" }, ids).mainEntity).toEqual({ "@id": personId });
+    expect(person).not.toHaveProperty("worksFor");
+    expect(person).toMatchObject({
+      "@id": personId,
+      alternateName: "Joanna Bloggs",
+      url: PERSON_URL,
+      homeLocation: { "@type": "Place", name: "Manchester" },
+    });
+  });
+
+  it("keeps every other builder that referenced the organisation connected", () => {
+    const graph = buildGraph([
+      website,
+      person,
+      buildContactPage({ path: "/contact", url: `${PERSON_URL}/contact`, name: "Contact" }, ids),
+      buildCollectionPage({ path: "/work", url: `${PERSON_URL}/work`, name: "Work", items: [] }, ids),
+      buildArticle({ slug: "note", headline: "Note", authorSlug: "jo-bloggs" }, ids),
+      buildService({ name: "Design", slug: "design", url: `${PERSON_URL}/design` }, ids),
+    ]);
+    expect(findGraphIssues(graph)).toEqual([]);
+    expect(JSON.stringify(graph)).not.toContain("#organization");
+  });
+
+  it("reports a WebPage and a ProfilePage on the same path as a duplicate @id", () => {
+    const graph = buildGraph([
+      website,
+      person,
+      buildWebPage({ path: "/", url: PERSON_URL, name: "Home" }, ids),
+      buildProfilePage({ path: "/", url: PERSON_URL, name: "Jo Bloggs" }, ids),
+    ]);
+    expect(findGraphIssues(graph)).toEqual([`duplicate @id (2×): ${PERSON_URL}/#webpage`]);
+  });
+
+  it("adds siteEntity to the ids only in person mode", () => {
+    expect(ids.siteEntity).toBe(personId);
+    expect(siteEntityId(ids)).toBe(personId);
+    const business = createGraphIds(SITE_URL);
+    expect("siteEntity" in business).toBe(false);
+    expect(siteEntityId(business)).toBe(business.org);
+    expect("siteEntity" in createGraphIds(SITE_URL, { person: null })).toBe(false);
+  });
+});
+
+describe("buildProfilePage", () => {
+  it("points at the named person on a business site", () => {
+    const ids = createGraphIds(SITE_URL);
+    const node = buildProfilePage({ path: "/team/jo", url: `${SITE_URL}/team/jo`, name: "Jo", personSlug: "jo" }, ids);
+    expect(node).toEqual({
+      "@type": "ProfilePage",
+      "@id": `${SITE_URL}/team/jo#webpage`,
+      url: `${SITE_URL}/team/jo`,
+      name: "Jo",
+      isPartOf: { "@id": ids.website },
+      mainEntity: { "@id": ids.person("jo") },
+    });
+  });
+
+  it("refuses to build with no person to point at", () => {
+    expect(() => buildProfilePage({ path: "/", url: SITE_URL, name: "Home" }, createGraphIds(SITE_URL))).toThrow(/no person/);
   });
 });

@@ -2,7 +2,7 @@
 // against it, using the workspace seo and graph source. If a template and a
 // package stop agreeing, this fails here rather than on a client's first build.
 
-import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
@@ -10,17 +10,21 @@ import { afterAll, describe, expect, test } from "vitest";
 import { findGraphIssues } from "@domandigital/graph";
 import { liveLinkedUrls, validateCoverage, validateRedirects } from "@domandigital/seo";
 import { run } from "../run";
-import { PACKAGE_ROOT, captureIo, cleanup, makeProject, writeAnswers } from "./fixtures";
+import { ANSWERS, PACKAGE_ROOT, captureIo, cleanup, makeProject, writeAnswers } from "./fixtures";
 import type { Kind } from "./fixtures";
 
 const roots: string[] = [];
 afterAll(() => roots.forEach(cleanup));
 
-async function generate(kind: Kind): Promise<string> {
+async function scaffoldIn(root: string, answers: Record<string, unknown> = {}, extra: string[] = []): Promise<number> {
+  const { io } = captureIo(root);
+  return run(["--yes", "--no-gate", "--skip-install", "--answers", writeAnswers(root, answers), ...extra], io);
+}
+
+async function generate(kind: Kind, answers: Record<string, unknown> = {}): Promise<string> {
   const root = makeProject(kind);
   roots.push(root);
-  const { io } = captureIo(root);
-  expect(await run(["--yes", "--no-gate", "--skip-install", "--answers", writeAnswers(root)], io)).toBe(0);
+  expect(await scaffoldIn(root, answers)).toBe(0);
   return root;
 }
 
@@ -136,4 +140,82 @@ describe("a generated handover site", () => {
       expect(typeErrors(root)).toEqual([]);
     }
   }, 180_000);
+});
+
+const PERSON = { name: "Jo Bloggs", alternateName: "Joanna Bloggs", jobTitle: "Designer", homeLocation: "Manchester" };
+const pageGraphPath = (kind: Kind) => (kind === "next-root" ? "lib/graph/page-graph.ts" : "src/lib/graph/page-graph.ts");
+const typesIn = (graph: { "@graph": Array<Record<string, unknown>> }) => graph["@graph"].flatMap((n) => [n["@type"] as string | string[]].flat());
+
+for (const kind of ["next-root", "astro"] as const) {
+  describe(`a generated ${kind} site that is a person`, () => {
+    test("builds every page's graph around the Person, with no Organization and no dangling @id", async () => {
+      const root = await generate(kind, { person: PERSON });
+      expect(readFileSync(join(root, "site.facts.ts"), "utf8")).toContain(`person: {
+    slug: "jo-bloggs",
+    name: "Jo Bloggs",
+    alternateName: "Joanna Bloggs",
+    jobTitle: "Designer",
+    homeLocation: "Manchester",
+    profilePath: "/",
+  },`);
+      const routes = await load<typeof import("./fixtures-types").Routes>(root, "site.routes.ts");
+      const { buildPageGraph } = await load<typeof import("./fixtures-types").PageGraph>(root, pageGraphPath(kind));
+      const origin = ANSWERS.siteUrl;
+      for (const entry of routes.policy.filter((p) => p.indexable && !p.isDynamicPattern)) {
+        const graph = buildPageGraph({ path: entry.path, name: entry.path });
+        expect(findGraphIssues(graph), entry.path).toEqual([]);
+        const types = typesIn(graph);
+        expect(types, entry.path).not.toContain("Organization");
+        expect(types, entry.path).not.toContain("LocalBusiness");
+        expect(JSON.stringify(graph), entry.path).not.toContain("#organization");
+        expect(types.slice(0, 3), entry.path).toEqual(["Person", "WebSite", entry.path === "/" ? "ProfilePage" : "WebPage"]);
+      }
+      const home = buildPageGraph({ path: "/", name: "Jo Bloggs" })["@graph"];
+      expect(home[0]).toMatchObject({
+        "@id": `${origin}/#person-jo-bloggs`,
+        name: "Jo Bloggs",
+        alternateName: "Joanna Bloggs",
+        url: origin,
+        jobTitle: "Designer",
+        homeLocation: { "@type": "Place", name: "Manchester" },
+      });
+      expect(home[0]).not.toHaveProperty("worksFor");
+      expect(home[1]).toMatchObject({ publisher: { "@id": `${origin}/#person-jo-bloggs` } });
+      expect(home[2]).toMatchObject({ mainEntity: { "@id": `${origin}/#person-jo-bloggs` } });
+    });
+
+    test("typechecks", async () => {
+      const root = await generate(kind, { person: PERSON });
+      expect(typeErrors(root)).toEqual([]);
+    });
+
+    test("--check reports the page-graph files unchanged", async () => {
+      const root = await generate(kind, { person: PERSON });
+      expect(await scaffoldIn(root, { person: PERSON }, ["--check"])).toBe(0);
+    });
+  });
+}
+
+describe("a business site that becomes a person", () => {
+  test("needs only its own facts file edited: --check stays clean and the graph turns into person mode", async () => {
+    const root = await generate("astro");
+    const before = readFileSync(join(root, "src/lib/graph/page-graph.ts"), "utf8");
+    const factsPath = join(root, "site.facts.ts");
+    const facts = readFileSync(factsPath, "utf8");
+    writeFileSync(
+      factsPath,
+      facts.replace(
+        "webAnalytics: { token: null },",
+        `webAnalytics: { token: null },
+  person: { slug: "jo-bloggs", name: "Jo Bloggs", alternateName: null, jobTitle: null, homeLocation: null, profilePath: "/" },`,
+      ),
+    );
+    expect(await scaffoldIn(root, {}, ["--check"])).toBe(0);
+    expect(readFileSync(join(root, "src/lib/graph/page-graph.ts"), "utf8")).toBe(before);
+    const { buildPageGraph } = await load<typeof import("./fixtures-types").PageGraph>(root, pageGraphPath("astro"));
+    const graph = buildPageGraph({ path: "/", name: "Home" });
+    expect(findGraphIssues(graph)).toEqual([]);
+    expect(typesIn(graph)).toEqual(["Person", "WebSite", "ProfilePage"]);
+    expect(typeErrors(root)).toEqual([]);
+  });
 });
