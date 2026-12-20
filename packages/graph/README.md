@@ -70,6 +70,39 @@ const issues = findGraphIssues(graph);
 if (issues.length > 0) throw new Error(issues.join("\n"));
 ```
 
+### A site about one person
+
+A personal site has no organisation, so an Organization node would be a
+claim nobody made. Name the person when you build the ids, and the graph
+centres on them instead:
+
+```ts
+import { buildGraph, buildPerson, buildProfilePage, buildWebsite, createGraphIds } from "@domandigital/graph";
+
+const ids = createGraphIds(siteUrl, { person: "jo-bloggs" });
+
+const graph = buildGraph([
+  buildWebsite({ name: "Jo Bloggs", url: siteUrl }, ids), // publisher: the Person
+  buildPerson(
+    { name: "Jo Bloggs", slug: "jo-bloggs", alternateName: "Joanna Bloggs", url: siteUrl, jobTitle: "Designer", homeLocation: "Manchester" },
+    ids, // no worksFor: there is no organisation
+  ),
+  buildProfilePage({ path: "/", url: siteUrl, name: "Jo Bloggs" }, ids), // mainEntity: the Person
+]);
+```
+
+In person mode every reference that would point at `ids.org` points at the
+Person: WebSite `publisher`, WebPage and CollectionPage `about`, ContactPage
+`mainEntity`, Article `publisher`, Service `provider`, Review `itemReviewed`.
+`siteEntityId(ids)` gives that id (it is `ids.org` on a business site), for
+`findGraphIssues`'s `siteEntityId`. Without the option nothing changes: every
+builder emits what it did in 0.7, which `default-mode.test.ts` pins byte for
+byte.
+
+`buildProfilePage` is the page about the person. It takes the page's
+`ids.webpage(path)` id, so use it *instead of* `buildWebPage` on that path.
+On a business site it also serves a team member's page: pass `personSlug`.
+
 ### Reviews of your own business earn no stars
 
 A review or `aggregateRating` of the business, published on the business's

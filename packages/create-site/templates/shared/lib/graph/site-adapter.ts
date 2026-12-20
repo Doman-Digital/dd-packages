@@ -1,7 +1,8 @@
 // The site's facts, shaped for @domandigital/graph. Written by
 // @domandigital/create-site. graph owns JSON-LD emission; this adapter only
-// maps site.facts.ts onto OrganizationInput, which is why it lives here and
-// not in a package (graph PRINCIPLES.md, principle 6).
+// maps site.facts.ts onto OrganizationInput (or PersonInput, for a site that
+// is a person), which is why it lives here and not in a package (graph
+// PRINCIPLES.md, principle 6).
 //
 // Two rules are enforced in code rather than remembered:
 //   - sameAs lists only profiles marked "live". A profile still to claim is
@@ -9,7 +10,7 @@
 //   - An accreditation appears only once it has a register link and a date
 //     someone checked it. Unchecked claims do not reach search engines.
 
-import type { OrganizationInput } from "@domandigital/graph";
+import type { OrganizationInput, PersonInput } from "@domandigital/graph";
 
 export type Day = "Mo" | "Tu" | "We" | "Th" | "Fr" | "Sa" | "Su";
 
@@ -50,6 +51,25 @@ export type Processor = {
   purpose: string;
   /** Sets cookies in the visitor's browser. Measurement ones load only after consent. */
   setsCookies: boolean;
+};
+
+/**
+ * For a site that is one person's own, not a business's. The JSON-LD then
+ * centres on this Person: no Organization or LocalBusiness node, the
+ * WebSite published by the person, and the page at profilePath marked up as
+ * a ProfilePage about them.
+ */
+export type PersonFacts = {
+  /** The id's stable part, e.g. "jo-bloggs". Never change it once live. */
+  slug: string;
+  name: string;
+  /** Another name they are known by, e.g. a spelling. */
+  alternateName: string | null;
+  jobTitle: string | null;
+  /** The town they are based in, e.g. "Manchester". Not an address. */
+  homeLocation: string | null;
+  /** The page about them, usually "/". */
+  profilePath: string;
 };
 
 /**
@@ -105,6 +125,13 @@ export type SiteFacts = {
   /** Optional so a facts file written before the legal pages still compiles. */
   legal?: LegalFacts;
   /**
+   * Set when the site is a person, not a business (see PersonFacts). Absent
+   * or null is a business site. JSON-LD then reads name, description, url
+   * and live profiles for the Person; businessTypes, address, openingHours,
+   * serviceAreas and accreditations stay for the pages and are not marked up.
+   */
+  person?: PersonFacts | null;
+  /**
    * Cloudflare Web Analytics. The token is the site's public id from Cloudflare's
    * Web Analytics (manual setup, never automatic setup); null loads nothing and
    * launch:check fails until it is set. Optional so older facts files compile.
@@ -142,5 +169,19 @@ export function toOrganizationInput(facts: SiteFacts): OrganizationInput {
     identifiers: facts.accreditations
       .filter((a) => a.registerUrl && a.verifiedOn)
       .map((a) => ({ propertyID: a.scheme, name: a.name, value: a.number ?? a.name, url: a.registerUrl })),
+  };
+}
+
+/** The facts as the site's own Person, for a site that is a person. */
+export function toPersonInput(facts: SiteFacts, person: PersonFacts): PersonInput {
+  return {
+    name: person.name,
+    slug: person.slug,
+    alternateName: person.alternateName,
+    url: facts.url,
+    jobTitle: person.jobTitle,
+    homeLocation: person.homeLocation,
+    description: facts.description,
+    sameAs: facts.profiles.filter((p) => p.status === "live" && p.url).map((p) => p.url as string),
   };
 }

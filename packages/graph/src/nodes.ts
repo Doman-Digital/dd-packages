@@ -1,9 +1,15 @@
 import type { GraphIds } from "./ids";
+import { siteEntityId } from "./ids";
 
 // Node builders for a sitewide schema.org entity graph. Every relation that
 // would naively be a nested literal (provider, worksFor, publisher, isPartOf,
 // founder) is instead a `{'@id': ...}` reference into the sitewide spine, so
 // the graph stays one connected entity instead of N disconnected islands.
+//
+// Those references point at the site's main entity, `siteEntityId(ids)`: the
+// Organization on a business site, the Person in person mode
+// (`createGraphIds(url, { person: slug })`). In default mode that is `ids.org`,
+// exactly as before person mode existed.
 //
 // These builders are deliberately domain-agnostic: niche/business-type
 // mapping (e.g. "salon" -> ['BeautySalon', 'HealthAndBeautyBusiness',
@@ -211,7 +217,7 @@ export function buildWebsite(input: WebsiteInput, ids: GraphIds) {
     "@id": ids.website,
     name: input.name,
     url: input.url,
-    publisher: { "@id": ids.org },
+    publisher: { "@id": siteEntityId(ids) },
   };
   if (input.description) node.description = input.description;
   if (input.inLanguage) node.inLanguage = input.inLanguage;
@@ -243,7 +249,14 @@ export function buildSpine(
 export type PersonInput = {
   name: string;
   slug: string;
+  /** Another name the person is known by (a spelling, a stage name). */
+  alternateName?: Nullable<string>;
+  /** The person's own page or site. In person mode, usually the site URL. */
+  url?: Nullable<string>;
   jobTitle?: Nullable<string>;
+  /** Where the person lives or is based, by name (e.g. "Manchester"),
+   * emitted as a `homeLocation` Place literal. A town, not an address. */
+  homeLocation?: Nullable<string>;
   description?: Nullable<string>;
   imageUrl?: Nullable<string>;
   sameAs?: string[];
@@ -269,9 +282,13 @@ export function buildPerson(input: PersonInput, ids: GraphIds) {
     "@type": "Person",
     "@id": ids.person(input.slug),
     name: input.name,
-    worksFor: { "@id": ids.org },
   };
+  // In person mode there is no Organization for the person to work for.
+  if (!ids.siteEntity) node.worksFor = { "@id": ids.org };
+  if (input.alternateName) node.alternateName = input.alternateName;
+  if (input.url) node.url = input.url;
   if (input.jobTitle) node.jobTitle = input.jobTitle;
+  if (input.homeLocation) node.homeLocation = { "@type": "Place", name: input.homeLocation };
   if (input.description) node.description = input.description;
   if (input.imageUrl) node.image = input.imageUrl;
   if (input.sameAs && input.sameAs.length > 0) node.sameAs = input.sameAs;
@@ -352,7 +369,7 @@ export function buildService(input: ServiceInput, ids: GraphIds) {
     "@id": ids.service(input.slug),
     name: input.name,
     url: input.url,
-    provider: { "@id": ids.org },
+    provider: { "@id": siteEntityId(ids) },
     // No `isPartOf` here: schema.org defines it on CreativeWork only, and a
     // Service is an Intangible, so parsers dropped it. The service's own
     // WebPage node carries the link to the WebSite.
@@ -461,7 +478,7 @@ export function buildArticle(input: ArticleInput, ids: GraphIds) {
     "@type": "Article",
     "@id": ids.article(input.slug),
     headline: input.headline,
-    publisher: { "@id": ids.org },
+    publisher: { "@id": siteEntityId(ids) },
     isPartOf: { "@id": ids.website },
   };
   if (input.description) node.description = input.description;
@@ -476,7 +493,8 @@ export function buildArticle(input: ArticleInput, ids: GraphIds) {
 }
 
 /** Generic per-page identity node. One per page, linked to the sitewide
- * WebSite and Organization by @id rather than a page re-declaring either. */
+ * WebSite and the site's main entity (Organization, or Person in person mode)
+ * by @id rather than a page re-declaring either. */
 export type WebPageInput = {
   path: string;
   url: string;
@@ -497,7 +515,7 @@ export function buildWebPage(input: WebPageInput, ids: GraphIds) {
     url: input.url,
     name: input.name,
     isPartOf: { "@id": ids.website },
-    about: { "@id": ids.org },
+    about: { "@id": siteEntityId(ids) },
   };
   if (input.description) node.description = input.description;
   if (input.dateModified) node.dateModified = input.dateModified;
@@ -510,7 +528,8 @@ export function buildWebPage(input: WebPageInput, ids: GraphIds) {
 
 export type ContactPageInput = { path: string; url: string; name: string };
 
-/** `mainEntity` references the sitewide Organization by @id -- see
+/** `mainEntity` references the site's main entity by @id (the Organization,
+ * or the Person in person mode) -- see
  * `OrganizationInput.contactPoint` for the actual contact-point data, rather
  * than re-declaring a second, disconnected Organization literal here. */
 export function buildContactPage(input: ContactPageInput, ids: GraphIds) {
@@ -520,8 +539,55 @@ export function buildContactPage(input: ContactPageInput, ids: GraphIds) {
     url: input.url,
     name: input.name,
     isPartOf: { "@id": ids.website },
-    mainEntity: { "@id": ids.org },
+    mainEntity: { "@id": siteEntityId(ids) },
   };
+}
+
+export type ProfilePageInput = {
+  path: string;
+  url: string;
+  name: string;
+  description?: Nullable<string>;
+  /** slug of the Person the page is about (see buildPerson). Defaults to the
+   * site's Person in person mode; required on a business site (a team
+   * member's profile page). */
+  personSlug?: Nullable<string>;
+  dateCreated?: Nullable<string>;
+  dateModified?: Nullable<string>;
+  inLanguage?: Nullable<string>;
+  speakable?: { cssSelector: string[] } | null;
+};
+
+/**
+ * A page about one person: schema.org's ProfilePage, which Google reads for
+ * profile and about pages. `mainEntity` is the Person by @id, so the page
+ * carries no second copy of them. It takes the page's `ids.webpage(path)`
+ * id, so emit it *instead of* `buildWebPage` for that path, not beside it:
+ * two page nodes on one path share an @id, which `findGraphIssues` reports.
+ */
+export function buildProfilePage(input: ProfilePageInput, ids: GraphIds) {
+  const personId = input.personSlug ? ids.person(input.personSlug) : ids.siteEntity;
+  if (!personId) {
+    throw new Error(
+      "buildProfilePage: no person to point at. Pass personSlug, or build the ids in person mode (createGraphIds(url, { person })).",
+    );
+  }
+  const node: Record<string, unknown> = {
+    "@type": "ProfilePage",
+    "@id": ids.webpage(input.path),
+    url: input.url,
+    name: input.name,
+    isPartOf: { "@id": ids.website },
+    mainEntity: { "@id": personId },
+  };
+  if (input.description) node.description = input.description;
+  if (input.dateCreated) node.dateCreated = input.dateCreated;
+  if (input.dateModified) node.dateModified = input.dateModified;
+  if (input.inLanguage) node.inLanguage = input.inLanguage;
+  if (input.speakable) {
+    node.speakable = { "@type": "SpeakableSpecification", cssSelector: input.speakable.cssSelector };
+  }
+  return node;
 }
 
 export type CollectionPageInput = {
@@ -539,7 +605,7 @@ export function buildCollectionPage(input: CollectionPageInput, ids: GraphIds) {
     url: input.url,
     name: input.name,
     isPartOf: { "@id": ids.website },
-    about: { "@id": ids.org },
+    about: { "@id": siteEntityId(ids) },
     mainEntity: buildItemList(input.items),
   };
   if (input.inLanguage) node.inLanguage = input.inLanguage;
@@ -579,7 +645,7 @@ export type ReviewInput = {
 export function buildReview(input: ReviewInput, ids: GraphIds) {
   const node: Record<string, unknown> = {
     "@type": "Review",
-    itemReviewed: { "@id": ids.org },
+    itemReviewed: { "@id": siteEntityId(ids) },
     author: { "@type": "Person", name: input.authorName },
     reviewBody: input.reviewBody,
   };
@@ -597,7 +663,7 @@ export function buildReview(input: ReviewInput, ids: GraphIds) {
     const comment: Record<string, unknown> = {
       "@type": "Comment",
       text: input.reply.text,
-      author: { "@id": ids.org },
+      author: { "@id": siteEntityId(ids) },
     };
     if (input.reply.dateCreated) comment.dateCreated = input.reply.dateCreated;
     // `comment` is a standard CreativeWork property Review inherits -- no

@@ -27,7 +27,53 @@ export type Answers = {
   stack: StackAnswers;
   /** The site's programme issue in Linear (DOM-123), opened from the Site programme template. */
   programme: string | null;
+  /** Set when the site is one person's own, not a business's: JSON-LD centres on this Person. */
+  person: PersonAnswers | null;
 };
+
+/** The facts file's `person` block (PersonFacts in the site adapter). */
+export type PersonAnswers = {
+  slug: string;
+  name: string;
+  alternateName: string | null;
+  jobTitle: string | null;
+  homeLocation: string | null;
+  profilePath: string;
+};
+
+const slugify = (value: string): string =>
+  value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/**
+ * The answers file's `person`: a name, or an object with `name` and any of
+ * `slug`, `alternateName`, `jobTitle`, `homeLocation` and `profilePath`.
+ * Returns null for none, or an error message.
+ */
+export function readPerson(value: unknown): PersonAnswers | null | string {
+  if (value === undefined || value === null) return null;
+  const raw = typeof value === "string" ? { name: value } : value;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "person takes a name, or an object with a name";
+  const record = raw as Record<string, unknown>;
+  const name = text(record.name);
+  if (!name) return "person needs a name";
+  const slug = text(record.slug) ?? slugify(name);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return `person.slug "${slug}" must be lowercase letters, digits and hyphens`;
+  const profilePath = text(record.profilePath) ?? "/";
+  if (!profilePath.startsWith("/")) return `person.profilePath "${profilePath}" must be a path starting with /`;
+  return {
+    slug,
+    name,
+    alternateName: text(record.alternateName),
+    jobTitle: text(record.jobTitle),
+    homeLocation: text(record.homeLocation),
+    profilePath,
+  };
+}
 
 export type AnswerSources = {
   flags: Partial<Record<"legalName" | "tradingName" | "siteUrl" | "sector" | "description" | "programme", string>>;
@@ -145,6 +191,10 @@ export async function collectAnswers(sources: AnswerSources): Promise<Answers | 
   const programme = pick("programme") ?? text(await optional("programme", "Programme issue in Linear, e.g. DOM-123"));
   if (programme !== null && !/^[A-Z]+-\d+$/.test(programme)) return `--programme takes a Linear issue id such as DOM-123, not "${programme}"`;
 
+  // Answers file only: a business site is the default, so nobody is asked.
+  const person = readPerson(file.person);
+  if (typeof person === "string") return person;
+
   return {
     legalName: values.legalName!,
     tradingName,
@@ -160,5 +210,6 @@ export async function collectAnswers(sources: AnswerSources): Promise<Answers | 
     previousHosts,
     stack,
     programme,
+    person,
   };
 }

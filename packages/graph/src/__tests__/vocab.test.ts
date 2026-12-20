@@ -12,6 +12,7 @@ import {
   buildPerson,
   buildPlace,
   buildProduct,
+  buildProfilePage,
   buildReview,
   buildService,
   buildSoftwareApplication,
@@ -76,6 +77,8 @@ export function findVocabIssues(value: unknown, path = "$"): string[] {
 
 const SITE_URL = "https://example-electrician.co.uk";
 const ids = createGraphIds(SITE_URL);
+const PERSON_URL = "https://jo-bloggs.example";
+const personIds = createGraphIds(PERSON_URL, { person: "jo-bloggs" });
 
 // Every optional field populated, so every conditional branch is emitted.
 const FULL_ORG = {
@@ -238,6 +241,50 @@ const BUILT: Record<string, unknown> = {
     },
     ids,
   ),
+  "buildProfilePage (business site, personSlug)": buildProfilePage(
+    { path: "/team/jo", url: `${SITE_URL}/team/jo`, name: "Jo Bloggs", personSlug: "jo" },
+    ids,
+  ),
+
+  // Person mode: the site is a person, so there is no Organization and the
+  // references that would point at it point at the Person.
+  "person mode: buildWebsite": buildWebsite({ name: "Jo Bloggs", url: PERSON_URL, inLanguage: "en-GB" }, personIds),
+  "person mode: buildPerson": buildPerson(
+    {
+      name: "Jo Bloggs",
+      slug: "jo-bloggs",
+      alternateName: "Joanna Bloggs",
+      url: PERSON_URL,
+      jobTitle: "Designer",
+      homeLocation: "Manchester",
+      description: "Designs websites.",
+      imageUrl: `${PERSON_URL}/jo.jpg`,
+      sameAs: ["https://www.linkedin.com/in/jo"],
+    },
+    personIds,
+  ),
+  "person mode: buildWebPage": buildWebPage({ path: "/notes", url: `${PERSON_URL}/notes`, name: "Notes" }, personIds),
+  "person mode: buildProfilePage": buildProfilePage(
+    {
+      path: "/",
+      url: PERSON_URL,
+      name: "Jo Bloggs",
+      description: "About Jo.",
+      dateCreated: "2026-12-01",
+      dateModified: "2026-12-20",
+      inLanguage: "en-GB",
+      speakable: { cssSelector: ["h1"] },
+    },
+    personIds,
+  ),
+  "person mode: buildContactPage": buildContactPage({ path: "/contact", url: `${PERSON_URL}/contact`, name: "Contact" }, personIds),
+  "person mode: buildCollectionPage": buildCollectionPage(
+    { path: "/work", url: `${PERSON_URL}/work`, name: "Work", items: [{ name: "A", url: `${PERSON_URL}/a` }] },
+    personIds,
+  ),
+  "person mode: buildArticle": buildArticle({ slug: "note", headline: "Note", authorSlug: "jo-bloggs" }, personIds),
+  "person mode: buildService": buildService({ name: "Design", slug: "design", url: `${PERSON_URL}/design` }, personIds),
+  "person mode: buildReview": buildReview({ authorName: "Sam", reviewBody: "Great.", reply: { text: "Thanks." } }, personIds),
 };
 
 describe("vocabulary snapshot", () => {

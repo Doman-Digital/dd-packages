@@ -3,7 +3,7 @@
 // scaffold. versions.test.ts fails when a range falls behind the workspace.
 
 export const HOUSE_DEPENDENCIES = {
-  "@domandigital/graph": "^0.7.0",
+  "@domandigital/graph": "^0.8.0",
   "@domandigital/seo": "^0.3.0",
 } as const;
 
