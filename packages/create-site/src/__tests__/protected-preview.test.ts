@@ -177,7 +177,7 @@ test("deployment refuses unsafe live Access before build or upload, and dry-run 
     mkdirSync(join(root, "bin"));
     writeFileSync(join(root, "bin/git"), `#!/usr/bin/env node\nconsole.log(${JSON.stringify(JSON.stringify(registry))});`, { mode: 0o755 });
     const s = state(); if (!valid) s.applications[0].policies[0].decision = "bypass";
-    writeFileSync(join(root, "bin/cf"), `#!/usr/bin/env node\nconst s=${JSON.stringify(s)}; if (${mode === "drift"} && require('fs').existsSync('built')) s.applications[0].policies[0].decision='bypass'; const args=process.argv.join(' '); console.log(JSON.stringify(args.includes('organization')?s.organization:args.includes('applications')?s.applications:args.includes('rule-groups')?s.groups:s.identityProviders));`, { mode: 0o755 });
+    writeFileSync(join(root, "bin/cf"), `#!/usr/bin/env node\nconst s=${JSON.stringify(s)}; if (${mode === "drift"} && require('fs').existsSync('built')) s.applications[0].policies[0].decision='bypass'; const args=process.argv.join(' '); console.log(JSON.stringify(args.includes('zero-trust organizations list')?s.organization:args.includes('applications')?s.applications:args.includes('access groups list')?s.groups:s.identityProviders));`, { mode: 0o755 });
     mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
     writeFileSync(join(root, "node_modules/.bin/wrangler"), "#!/usr/bin/env node\nrequire('fs').writeFileSync('deployed','yes');", { mode: 0o755 });
     const r = spawnSync(process.execPath, [join(root, "scripts/gates/deploy-preview.mjs"), ...(mode === "drift" ? [] : ["--dry-run"])], { cwd: root, encoding: "utf8", env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`, npm_execpath: join(root, "pm.js") } });

@@ -183,9 +183,10 @@ export function readAccessState(protection, run = spawnSync) {
     fail("Cloudflare pagination exceeded the safe limit; completeness is unknown");
   };
   return {
-    organization: read(["organization", "get"]),
+    // Names as of cf 0.15: "organization get" and "access rule-groups" now print help and no data, which stops the deploy.
+    organization: read(["organizations", "list"]),
     applications: list(["access", "applications", "list"]),
-    groups: list(["access", "rule-groups", "list"]),
+    groups: list(["access", "groups", "list"]),
     identityProviders: list(["identity-providers", "list"]),
   };
 }
