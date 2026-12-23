@@ -1,6 +1,6 @@
 {
   "name": "@domandigital/guard-store",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": false,
   "description": "Rate limits, one-time claims and short-lived values for a Cloudflare Worker, kept in a Durable Object in the Worker's own account. Replaces Upstash Redis.",
   "license": "Apache-2.0",
