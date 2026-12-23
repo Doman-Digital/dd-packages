@@ -29,6 +29,15 @@ Bind it in `wrangler.jsonc`, in every environment the site has:
 
 A Worker that already has migrations adds this one to the end of its list.
 
+A site whose tests load its Worker file outside Cloudflare needs a stand-in, because `cloudflare:workers` exists only
+inside a Worker. Point an alias for it, in the Vitest config, at a file holding:
+
+```ts
+export class DurableObject {
+  constructor(readonly ctx: unknown, readonly env: unknown) {}
+}
+```
+
 ## Use
 
 ```ts
