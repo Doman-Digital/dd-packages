@@ -1,0 +1,135 @@
+import type { GuardStoreRpc } from "./object.js";
+import { claim, fixedWindow, readValue, slidingWindow, writeValue, type GuardStorage, type LimitResult } from "./rules.js";
+
+export interface Limit {
+  /** Names the counter, for example `contact:hour`. Two limits with one name share a counter. */
+  name: string;
+  max: number;
+  windowSeconds: number;
+  /**
+   * `sliding`: at most `max` accepted in any window, refused hits not counted, `max` up to 1000.
+   * `fixed`: every hit counted until the window ends, any size.
+   */
+  window: "sliding" | "fixed";
+}
+
+export interface GuardStore {
+  /** Counts one request against `limit` for `id` and says whether it is within it. */
+  hit(limit: Limit, id: string): Promise<LimitResult>;
+  /** The same answer, recording nothing. */
+  peek(limit: Limit, id: string): Promise<LimitResult>;
+  /** True the first time `key` is claimed within `ttlSeconds`, false after that. */
+  claim(key: string, ttlSeconds: number): Promise<boolean>;
+  /** The value last written, or null when there is none or it has expired. */
+  read<T>(key: string): Promise<T | null>;
+  /** Keeps a small value that survives a structured clone. Never the only copy of anything: it expires. */
+  write(key: string, value: unknown, ttlSeconds: number): Promise<void>;
+}
+
+/** The parts of a Durable Object binding this uses. */
+export interface GuardStoreNamespace {
+  idFromName(name: string): unknown;
+  get(id: any): unknown;
+  jurisdiction?(name: "eu"): GuardStoreNamespace;
+}
+
+export interface GuardStoreOptions {
+  /** Where the objects live. `eu` unless set to null. */
+  jurisdiction?: "eu" | null;
+  /** A call that takes longer rejects. Defaults to 3000. */
+  timeoutMs?: number;
+  /** Mixed into every key before it is hashed, so an IP address cannot be found by trying them all. */
+  salt?: string;
+}
+
+/** Object names are hashes: no IP address, email or user id is ever stored as a name. */
+async function objectName(kind: string, key: string, salt: string): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify([salt, kind, key]));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function placed(namespace: GuardStoreNamespace, jurisdiction: "eu" | null): GuardStoreNamespace {
+  if (!jurisdiction) return namespace;
+  if (!namespace.jurisdiction) throw new Error("this binding has no jurisdiction support");
+  try {
+    return namespace.jurisdiction(jurisdiction);
+  } catch (error) {
+    // `wrangler dev` and the Workers test runner have no jurisdictions. Cloudflare itself never gives this answer.
+    if (/not implemented in workerd/.test(String(error))) return namespace;
+    throw error;
+  }
+}
+
+/**
+ * The store behind a binding. Every method rejects when the store cannot answer, and the caller decides what that means:
+ * a form should let the visitor through and report it, because a lost enquiry costs more than an extra one.
+ */
+export function guardStore(namespace: GuardStoreNamespace, options: GuardStoreOptions = {}): GuardStore {
+  const { jurisdiction = "eu", timeoutMs = 3000, salt = "" } = options;
+
+  async function ask<T>(kind: string, key: string, call: (object: GuardStoreRpc) => Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`guard store gave no answer in ${timeoutMs} ms`)), timeoutMs);
+    });
+    const answer = async () => {
+      const ns = placed(namespace, jurisdiction);
+      return call(ns.get(ns.idFromName(await objectName(kind, key, salt))) as GuardStoreRpc);
+    };
+    try {
+      return await Promise.race([answer(), late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const count = (limit: Limit, id: string, record: boolean) =>
+    ask(`limit:${limit.window}`, JSON.stringify([limit.name, id]), (object) => object[limit.window](limit.max, limit.windowSeconds, record));
+
+  return {
+    hit: (limit, id) => count(limit, id, true),
+    peek: (limit, id) => count(limit, id, false),
+    claim: (key, ttlSeconds) => ask("claim", key, (object) => object.claim(ttlSeconds)),
+    read: <T>(key: string) => ask("value", key, (object) => object.read() as Promise<T | null>),
+    write: (key, value, ttlSeconds) => ask("value", key, (object) => object.write(value, ttlSeconds)),
+  };
+}
+
+/** The same rules in this process's memory, for unit tests and local development. Never for production: each isolate has its own. */
+export function memoryGuardStore(now: () => number = Date.now): GuardStore {
+  const objects = new Map<string, { storage: GuardStorage; queue: Promise<unknown> }>();
+
+  function run<T>(kind: string, key: string, call: (storage: GuardStorage) => Promise<T>): Promise<T> {
+    const name = JSON.stringify([kind, key]);
+    let object = objects.get(name);
+    if (!object) {
+      const data = new Map<string, unknown>();
+      const storage: GuardStorage = {
+        get: async <V>(k: string) => structuredClone(data.get(k)) as V | undefined,
+        put: async (k, value) => void data.set(k, structuredClone(value)),
+        deleteAll: async () => data.clear(),
+        setAlarm: async () => {},
+      };
+      object = { storage, queue: Promise.resolve() };
+      objects.set(name, object);
+    }
+    const { storage } = object;
+    const result = object.queue.then(() => call(storage));
+    object.queue = result.catch(() => {});
+    return result;
+  }
+
+  const count = (limit: Limit, id: string, record: boolean) =>
+    run(`limit:${limit.window}`, JSON.stringify([limit.name, id]), (storage) =>
+      (limit.window === "sliding" ? slidingWindow : fixedWindow)(storage, now(), limit.max, limit.windowSeconds, record),
+    );
+
+  return {
+    hit: (limit, id) => count(limit, id, true),
+    peek: (limit, id) => count(limit, id, false),
+    claim: (key, ttlSeconds) => run("claim", key, (storage) => claim(storage, now(), ttlSeconds)),
+    read: <T>(key: string) => run("value", key, (storage) => readValue(storage, now()) as Promise<T | null>),
+    write: (key, value, ttlSeconds) => run("value", key, (storage) => writeValue(storage, now(), value, ttlSeconds)),
+  };
+}
