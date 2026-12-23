@@ -1,5 +1,11 @@
 # @domandigital/guard-store
 
+## 0.2.0
+
+### Minor Changes
+
+- f9fafd9: A claim can name its holder and be released early with `release(key, holder)`, and `remove(key)` forgets a value before it expires.
+
 ## 0.1.0
 
 ### Minor Changes
