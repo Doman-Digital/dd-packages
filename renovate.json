@@ -1,21 +1,42 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>Doman-Digital/dd-ci-standards//default.json#v1"],
+  "extends": [
+    "github>Doman-Digital/dd-ci-standards//default.json#v1"
+  ],
   "packageRules": [
     {
       "description": "Hold TypeScript on 5.9. TypeScript 7 has no compiler API for tsup's type declarations, so no package builds, and from 6 the tsconfigs must name the node types (dd-packages#239). Lift this when tsup builds declarations with TypeScript 7 (23 December 2026)",
-      "matchPackageNames": ["typescript"],
+      "matchPackageNames": [
+        "typescript"
+      ],
       "allowedVersions": "<6"
     },
     {
       "description": "These two aliases exist to test the sentry package against Sentry 10. Moving them to 11 would leave version 10 untested (23 December 2026)",
-      "matchDepNames": ["@sentry/browser-v10", "@sentry/core-v10"],
+      "matchDepNames": [
+        "@sentry/browser-v10",
+        "@sentry/core-v10"
+      ],
       "allowedVersions": "<11"
     },
     {
       "description": "The node types match the oldest Node the packages support (engines: >=22.12), so code cannot use something Node 22 lacks (23 December 2026)",
-      "matchPackageNames": ["@types/node"],
+      "matchPackageNames": [
+        "@types/node"
+      ],
       "allowedVersions": "<23"
+    },
+    {
+      "description": "The Anthropic SDK 1.x moves the calls to a new API version. buyer-panel tests use stand-in replies, so take this with one real panel run (23 December 2026)",
+      "matchUpdateTypes": [
+        "major",
+        "minor"
+      ],
+      "matchPackageNames": [
+        "@anthropic-ai/sdk",
+        "@anthropic-ai/bedrock-sdk"
+      ],
+      "allowedVersions": "<1"
     }
   ]
 }
