@@ -28,10 +28,6 @@
     },
     {
       "description": "The Anthropic SDK 1.x moves the calls to a new API version. buyer-panel tests use stand-in replies, so take this with one real panel run (23 December 2026)",
-      "matchUpdateTypes": [
-        "major",
-        "minor"
-      ],
       "matchPackageNames": [
         "@anthropic-ai/sdk",
         "@anthropic-ai/bedrock-sdk"
