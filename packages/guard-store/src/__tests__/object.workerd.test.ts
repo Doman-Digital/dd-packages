@@ -39,3 +39,13 @@ it("keeps a value, replaces it, and lets it expire", async () => {
 it("passes a bad limit back as an error", async () => {
   await expect(store.hit({ name: "bad", max: 0, windowSeconds: 1, window: "fixed" }, "a")).rejects.toThrow("max must be a whole number from 1");
 });
+
+it("releases a claim for its holder only, and forgets a removed value", async () => {
+  expect(await store.claim("lock", 60, "a")).toBe(true);
+  expect(await store.release("lock", "b")).toBe(false);
+  expect(await store.release("lock", "a")).toBe(true);
+  expect(await store.claim("lock", 60, "b")).toBe(true);
+  await store.write("removed", { n: 1 }, 60);
+  await store.remove("removed");
+  expect(await store.read("removed")).toBeNull();
+});

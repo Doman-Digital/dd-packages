@@ -1,12 +1,14 @@
-import { claim, expire, fixedWindow, readValue, slidingWindow, writeValue, type GuardStorage, type LimitResult } from "./rules.js";
+import { claim, expire, fixedWindow, readValue, release, removeValue, slidingWindow, writeValue, type GuardStorage, type LimitResult } from "./rules.js";
 
 /** What the Durable Object answers over RPC. */
 export interface GuardStoreRpc {
   fixed(max: number, windowSeconds: number, record: boolean): Promise<LimitResult>;
   sliding(max: number, windowSeconds: number, record: boolean): Promise<LimitResult>;
-  claim(ttlSeconds: number): Promise<boolean>;
+  claim(ttlSeconds: number, holder?: string): Promise<boolean>;
+  release(holder: string): Promise<boolean>;
   read(): Promise<unknown>;
   write(value: unknown, ttlSeconds: number): Promise<void>;
+  remove(): Promise<void>;
 }
 
 const storageOf = (object: unknown) => (object as { ctx: { storage: GuardStorage } }).ctx.storage;
@@ -30,14 +32,20 @@ export function guardStoreOn<Base extends abstract new (...args: any[]) => objec
     sliding(max: number, windowSeconds: number, record: boolean) {
       return slidingWindow(storageOf(this), Date.now(), max, windowSeconds, record);
     }
-    claim(ttlSeconds: number) {
-      return claim(storageOf(this), Date.now(), ttlSeconds);
+    claim(ttlSeconds: number, holder?: string) {
+      return claim(storageOf(this), Date.now(), ttlSeconds, holder);
+    }
+    release(holder: string) {
+      return release(storageOf(this), Date.now(), holder);
     }
     read() {
       return readValue(storageOf(this), Date.now());
     }
     write(value: unknown, ttlSeconds: number) {
       return writeValue(storageOf(this), Date.now(), value, ttlSeconds);
+    }
+    remove() {
+      return removeValue(storageOf(this));
     }
     alarm() {
       return expire(storageOf(this), Date.now());

@@ -28,6 +28,7 @@ interface Ends {
 type FixedWindow = Ends & { count: number };
 type SlidingWindow = Ends & { hits: number[] };
 type Value = Ends & { value: unknown };
+type Claim = Ends & { holder?: string };
 
 const KEY = "record";
 
@@ -76,11 +77,19 @@ export async function slidingWindow(storage: GuardStorage, now: number, max: num
   return { success, remaining: Math.max(0, max - hits.length), reset: (hits[0] ?? now) + span };
 }
 
-/** Set if absent, with an expiry: Redis `SET key 1 NX EX ttl`. */
-export async function claim(storage: GuardStorage, now: number, ttlSeconds: number): Promise<boolean> {
+/** Set if absent, with an expiry: Redis `SET key holder NX EX ttl`. */
+export async function claim(storage: GuardStorage, now: number, ttlSeconds: number, holder?: string): Promise<boolean> {
   whole("ttlSeconds", ttlSeconds);
   if (await current(storage, now)) return false;
-  await save(storage, { ends: now + ttlSeconds * 1000 });
+  await save(storage, (holder === undefined ? { ends: now + ttlSeconds * 1000 } : { ends: now + ttlSeconds * 1000, holder }) as Claim);
+  return true;
+}
+
+/** Ends a claim early, for its holder only: a claim that expired and went to someone else is left alone. */
+export async function release(storage: GuardStorage, now: number, holder: string): Promise<boolean> {
+  const found = await current<Claim>(storage, now);
+  if (!found || found.holder !== holder) return false;
+  await storage.deleteAll();
   return true;
 }
 
@@ -91,6 +100,11 @@ export async function readValue(storage: GuardStorage, now: number): Promise<unk
 export async function writeValue(storage: GuardStorage, now: number, value: unknown, ttlSeconds: number): Promise<void> {
   whole("ttlSeconds", ttlSeconds);
   await save(storage, { value, ends: now + ttlSeconds * 1000 } as Value);
+}
+
+/** Forgets a value before it expires. */
+export async function removeValue(storage: GuardStorage): Promise<void> {
+  await storage.deleteAll();
 }
 
 /** Run by the alarm. A record renewed since the alarm was set is kept, and the alarm set again. */
