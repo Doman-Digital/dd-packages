@@ -81,6 +81,37 @@ describe("both windows", () => {
 });
 
 describe("claims and values", () => {
+  it("lets only its holder release a claim, and never one that has passed to someone else", async () => {
+    const { store, pass } = setup();
+    expect(await store.claim("job", 30, "a")).toBe(true);
+    expect(await store.release("job", "b")).toBe(false);
+    expect(await store.claim("job", 30, "b")).toBe(false);
+    expect(await store.release("job", "a")).toBe(true);
+    expect(await store.claim("job", 30, "b")).toBe(true);
+    pass(30);
+    expect(await store.release("job", "b")).toBe(false);
+    expect(await store.claim("job", 30, "c")).toBe(true);
+    expect(await store.release("job", "b")).toBe(false);
+    expect(await store.claim("job", 30, "d")).toBe(false);
+  });
+
+  it("cannot release a claim that named no holder", async () => {
+    const { store } = setup();
+    await store.claim("run", 300);
+    expect(await store.release("run", "a")).toBe(false);
+    expect(await store.claim("run", 300)).toBe(false);
+  });
+
+  it("forgets a removed value, and takes a new one", async () => {
+    const { store } = setup();
+    await store.write("link", { a: 1 }, 60);
+    await store.remove("link");
+    await store.remove("link");
+    expect(await store.read("link")).toBeNull();
+    await store.write("link", { a: 2 }, 60);
+    expect(await store.read("link")).toEqual({ a: 2 });
+  });
+
   it("claims once until it expires", async () => {
     const { store, pass } = setup();
     expect([await store.claim("run", 300), await store.claim("run", 300)]).toEqual([true, false]);

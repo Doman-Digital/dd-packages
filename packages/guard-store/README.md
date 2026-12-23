@@ -59,7 +59,8 @@ try {
 | `hit(limit, id)` | Counts one request and says whether it is within the limit |
 | `peek(limit, id)` | The same answer, recording nothing |
 | `claim(key, ttlSeconds)` | True the first time, false until it expires. DD Checks' replay guard is `(runId) => store.claim("synth:" + runId, 300)` |
-| `read(key)`, `write(key, value, ttlSeconds)` | A small value that expires |
+| `claim(key, ttlSeconds, holder)`, `release(key, holder)` | A lock: only its holder can end it early, and it ends by itself if the holder dies |
+| `read(key)`, `write(key, value, ttlSeconds)`, `remove(key)` | A small value that expires, or is forgotten sooner |
 
 `sliding` allows at most `max` in any window and does not count refused requests. `fixed` counts every request until the
 window ends.

@@ -1,5 +1,5 @@
 import type { GuardStoreRpc } from "./object.js";
-import { claim, fixedWindow, readValue, slidingWindow, writeValue, type GuardStorage, type LimitResult } from "./rules.js";
+import { claim, fixedWindow, readValue, release, removeValue, slidingWindow, writeValue, type GuardStorage, type LimitResult } from "./rules.js";
 
 export interface Limit {
   /** Names the counter, for example `contact:hour`. Two limits with one name share a counter. */
@@ -18,12 +18,16 @@ export interface GuardStore {
   hit(limit: Limit, id: string): Promise<LimitResult>;
   /** The same answer, recording nothing. */
   peek(limit: Limit, id: string): Promise<LimitResult>;
-  /** True the first time `key` is claimed within `ttlSeconds`, false after that. */
-  claim(key: string, ttlSeconds: number): Promise<boolean>;
+  /** True the first time `key` is claimed within `ttlSeconds`, false after that. Name a `holder` to release it early. */
+  claim(key: string, ttlSeconds: number, holder?: string): Promise<boolean>;
+  /** Ends `holder`'s claim early. False when it has already ended, or belongs to someone else. */
+  release(key: string, holder: string): Promise<boolean>;
   /** The value last written, or null when there is none or it has expired. */
   read<T>(key: string): Promise<T | null>;
   /** Keeps a small value that survives a structured clone. Never the only copy of anything: it expires. */
   write(key: string, value: unknown, ttlSeconds: number): Promise<void>;
+  /** Forgets a value before it expires. */
+  remove(key: string): Promise<void>;
 }
 
 /** The parts of a Durable Object binding this uses. */
@@ -100,9 +104,11 @@ export function guardStore(namespace: GuardStoreNamespace, options: GuardStoreOp
     hit: (limit, id) => count(limit, id, true),
     peek: (limit, id) => count(limit, id, false),
     // Never asked twice: if the first call landed and only its answer was lost, a second would refuse the rightful caller.
-    claim: (key, ttlSeconds) => ask("claim", key, (object) => object.claim(ttlSeconds), false),
+    claim: (key, ttlSeconds, holder) => ask("claim", key, (object) => object.claim(ttlSeconds, holder), false),
+    release: (key, holder) => ask("claim", key, (object) => object.release(holder)),
     read: <T>(key: string) => ask("value", key, (object) => object.read() as Promise<T | null>),
     write: (key, value, ttlSeconds) => ask("value", key, (object) => object.write(value, ttlSeconds)),
+    remove: (key) => ask("value", key, (object) => object.remove()),
   };
 }
 
@@ -138,8 +144,10 @@ export function memoryGuardStore(now: () => number = Date.now): GuardStore {
   return {
     hit: (limit, id) => count(limit, id, true),
     peek: (limit, id) => count(limit, id, false),
-    claim: (key, ttlSeconds) => run("claim", key, (storage) => claim(storage, now(), ttlSeconds)),
+    claim: (key, ttlSeconds, holder) => run("claim", key, (storage) => claim(storage, now(), ttlSeconds, holder)),
+    release: (key, holder) => run("claim", key, (storage) => release(storage, now(), holder)),
     read: <T>(key: string) => run("value", key, (storage) => readValue(storage, now()) as Promise<T | null>),
     write: (key, value, ttlSeconds) => run("value", key, (storage) => writeValue(storage, now(), value, ttlSeconds)),
+    remove: (key) => run("value", key, (storage) => removeValue(storage)),
   };
 }
