@@ -122,7 +122,18 @@ const ASKS = [
   /\buntil you\s+(confirm|approve|say so|sign off|have\s+(read and\s+)?approved)\b/i,
   /\bonce you\s+(confirm|approve)\b/i,
 ];
-const NOT_LIVE = [/\bnot live yet\b/i, /\bnot yet live\b/i, /\bwill switch over\b/i, /\bswitch over\b/i, /\bnothing changes on the live site yet\b/i];
+// "When the new checkout goes live, ..." and "once this is released" describe something still to come (DOM-19095, 23 December 2026:
+// four of one client's changes read that way under "Everything we did"). "When a post goes live" describes a feature that works now,
+// so a general "a", "each" or "someone" after the "when" does not count.
+const WAITS = String.raw`\b(?:when|once|until|after|before)\s+(?!(?:an?|each|every|any|someone|anyone|one|you)\b)[^.;!?]{1,60}?\b`;
+const NOT_LIVE = [
+  /\bnot live yet\b/i, /\bnot yet live\b/i, /\bwill switch over\b/i, /\bswitch over\b/i, /\bnothing changes on the live site yet\b/i,
+  new RegExp(`${WAITS}(?:goes?|going) live\\b`, "i"),
+  new RegExp(`${WAITS}(?:is|are) (?:released|switched on|turned on)\\b`, "i"),
+  /\bonce (?:this|it|they|these) ships?\b/i,
+  /\breach(?:es)? the live site (?:after|once|when)\b/i,
+  /\bready for launch\b/i,
+];
 const MAINTENANCE_WORDS = /\b(housekeeping|error monitoring|source maps?|sentry|monitoring settings?)\b/i;
 const SECURITY = /\bsecurity\b|\bCVE\b|\bvulnerab/i;
 const PRIVACY = /\bprivacy\b|\bconsent\b|\bcookies?\b|\banalytics\b|\bGDPR\b|\bpersonal data\b/i;
