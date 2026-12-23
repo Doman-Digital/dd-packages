@@ -49,6 +49,16 @@ describe("templates", () => {
     }
   });
 
+  // These files install on every site, a handover included, whether or not the site loads any such tool. A site with
+  // no tracker may have a test that no tracker is named anywhere in its source, comments included, and it cannot edit
+  // a house file to pass it (DOM-18350).
+  test("no template that goes into a site names a tracker, so a site can forbid the names in its source", () => {
+    const TRACKERS =
+      /googletagmanager|google-analytics|gtag\(|\bGA4\b|posthog|clarity\.ms|aplo-evnt|apollo\.io\/tracker|connect\.facebook|fbq\(|hotjar|segment\.com\/analytics|plausible|mixpanel/i;
+    const named = allTemplates().filter((t) => TRACKERS.test(readFileSync(join(TEMPLATE_ROOT, t), "utf8")));
+    expect(named).toEqual([]);
+  });
+
   test("the designer credit is exactly the decided text, target and rel, in both frameworks", () => {
     for (const file of ["next/components/DesignerCredit.tsx", "astro/components/DesignerCredit.astro"]) {
       const text = readFileSync(join(TEMPLATE_ROOT, file), "utf8");
