@@ -39,6 +39,27 @@ describe("rules", () => {
     },
   );
 
+  it.each([
+    "When the new booking checkout goes live, customers will read the same simple terms.",
+    "When online booking goes live, a new client can book the free test themselves.",
+    "Your team's emails send again once this is released.",
+    "Customers see this once the new gift card checkout is switched on.",
+    "Once this ships, the site will count how people find you.",
+    "The small grey writing is clearer. These changes reach the live site after they are published.",
+    "Built your new booking pages, ready for launch.",
+    "Bank details still need to come from Sam before this goes live.",
+  ])("something still to come is ready, not live: %s", (line) => {
+    expect(classifyEntry(entry(60, "feat: x", line)).bucket).toBe("ready");
+  });
+  it.each([
+    "When a post goes live, your followers get an email.",
+    "Photos are checked before they are published.",
+    "You get a text once someone is switched on for the day.",
+    "After you save, the page updates at once.",
+    "Your new home page went live on 3 December.",
+  ])("a feature that works now stays live: %s", (line) => {
+    expect(classifyEntry(entry(61, "feat: x", line)).bucket).toBe("live");
+  });
   it('"not live yet" and "switch over" are ready, not live', () => {
     expect(classifyEntry(entry(6, "Astro port", "Your website has a faster version. It is not live yet.")).bucket).toBe("ready");
     expect(classifyEntry(entry(7, "Port", "We will switch over only when you're happy.")).bucket).toBe("ready");
