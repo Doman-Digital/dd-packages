@@ -63,6 +63,22 @@ const HOUSE_IMPORT = "@docs/HOUSE.md";
 
 const specs = (deps: Record<string, string>) => Object.entries(deps).map(([name, range]) => `${name}@${range}`);
 
+/**
+ * A template whose path an existing site may already use for a file of its own.
+ * worker/ is ordinary site code, and a live site may have served its own review
+ * deployment before the scaffold did. A file without the scaffold's own line was
+ * never the house's: it is the site's, so it is kept and never counts as drift.
+ */
+const SITE_MAY_OWN: Record<string, string> = {
+  "astro/worker/review.mjs": "Scaffolded into every Astro site as worker/review.mjs",
+};
+
+function siteOwns(root: string, template: string, dest: string): boolean {
+  const line = SITE_MAY_OWN[template];
+  const abs = join(root, dest);
+  return line !== undefined && existsSync(abs) && !readFileSync(abs, "utf8").includes(line);
+}
+
 function hasWorkflows(root: string): boolean {
   const dir = join(root, ".github", "workflows");
   return existsSync(dir) && readdirSync(dir).some((f) => /\.ya?ml$/.test(f));
@@ -109,7 +125,9 @@ export function planScaffold(project: Project, answers: Answers, options: PlanOp
       notes.push(`no ${project.framework} config file, so tests/seo/config.test.ts was not written: ${MANUAL_INSTRUCTIONS[project.framework]}`);
       continue;
     }
-    files.push({ path: t.dest, contents: rewriteSiteImports(readTemplate(t.template), t.dest, layout.siteKeys), data: false });
+    const own = siteOwns(root, t.template, t.dest);
+    if (own) notes.push(`${t.dest} is the site's own, not written by create-site, so it was kept and is not checked`);
+    files.push({ path: t.dest, contents: rewriteSiteImports(readTemplate(t.template), t.dest, layout.siteKeys), data: own });
   }
 
   const adapterSpec = `./${layout.siteKeys["site-adapter"]!.replace(/\.ts$/, "")}`;
