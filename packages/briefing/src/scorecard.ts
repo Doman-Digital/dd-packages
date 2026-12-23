@@ -19,15 +19,30 @@ export const MAX_LEAD_TILES = 3;
 
 export type TileTrend = "up" | "down" | "flat";
 
+type Compared = Pick<ScorecardTile, "status" | "value" | "previous" | "daysCovered" | "previousDaysCovered" | "matched">;
+
 /**
- * Which way a tile moved, or null when there is no fair comparison: the tile is starting, either figure is missing, or the
- * two figures cover a different number of days (a month whose last days have not arrived is never a drop).
+ * The two figures a move is judged on, or null when there is no fair comparison: the tile is starting, either figure is missing,
+ * or the two cover a different number of days with no `matched` figures (a month whose last days have not arrived is never a drop).
+ *
+ * With `matched` (whole months of different lengths) the days both months have decide, so 31 days never beat 30 by being longer.
+ * The client reads the whole-month figures, so when those two moved the other way, or only one of the pairs moved, the move is
+ * called level: an arrow never contradicts the numbers beside it.
  */
-export function tileTrend(tile: Pick<ScorecardTile, "status" | "value" | "previous" | "daysCovered" | "previousDaysCovered">): TileTrend | null {
+function fairPair(tile: Compared): { value: number; previous: number } | null {
   if (tile.status !== "measured" || tile.value === null || tile.previous === null) return null;
-  if (tile.previousDaysCovered != null && tile.daysCovered != null && tile.previousDaysCovered !== tile.daysCovered) return null;
-  const delta = tile.value - tile.previous;
-  if (Math.abs(delta) < Math.max(TREND_FLAT_MIN, TREND_FLAT_SHARE * Math.abs(tile.previous))) return "flat";
+  if (tile.previousDaysCovered == null || tile.daysCovered == null || tile.previousDaysCovered === tile.daysCovered) return { value: tile.value, previous: tile.previous };
+  if (!tile.matched) return null;
+  const { value, previous } = tile.matched;
+  return Math.sign(value - previous) === Math.sign(tile.value - tile.previous) ? { value, previous } : { value: previous, previous };
+}
+
+/** Which way a tile moved beyond the noise, or null when there is no fair comparison (`fairPair`). */
+export function tileTrend(tile: Compared): TileTrend | null {
+  const pair = fairPair(tile);
+  if (!pair) return null;
+  const delta = pair.value - pair.previous;
+  if (Math.abs(delta) < Math.max(TREND_FLAT_MIN, TREND_FLAT_SHARE * Math.abs(pair.previous))) return "flat";
   return delta > 0 ? "up" : "down";
 }
 
@@ -35,9 +50,10 @@ export function tileTrend(tile: Pick<ScorecardTile, "status" | "value" | "previo
  * The arrow the email draws: any move at all, as the signed-off mock draws ▼ on 1,459 from 1,495. Null where `tileTrend` is
  * null (no fair comparison). Whether a move needs an action is `tileFalling`, which ignores moves inside the noise.
  */
-export function tileArrow(tile: Pick<ScorecardTile, "status" | "value" | "previous" | "daysCovered" | "previousDaysCovered">): "up" | "down" | "same" | null {
-  if (tileTrend(tile) === null) return null;
-  const delta = tile.value! - tile.previous!;
+export function tileArrow(tile: Compared): "up" | "down" | "same" | null {
+  const pair = fairPair(tile);
+  if (!pair) return null;
+  const delta = pair.value - pair.previous;
   return delta > 0 ? "up" : delta < 0 ? "down" : "same";
 }
 
@@ -124,6 +140,10 @@ export function lintScorecard(s: Scorecard): LintFinding[] {
       if (t.previous !== null && !Number.isFinite(t.previous)) out.push({ rule: "scorecard-measured", field: `${at}.previous`, match: t.id, message: "previous is a number, or null when there is no fair comparison." });
       if (t.previous !== null && (t.previousDaysCovered == null || !Number.isInteger(t.previousDaysCovered))) out.push({ rule: "scorecard-measured", field: `${at}.previousDaysCovered`, match: t.id, message: "A tile compared with last month says how many days last month's figure covers, so missing days never read as a drop." });
       if (t.daysCovered === null || !Number.isInteger(t.daysCovered) || t.daysCovered < 1) out.push({ rule: "scorecard-measured", field: `${at}.daysCovered`, match: t.id, message: "A measured tile says how many days it covers." });
+      if (t.matched && (t.previous === null || !Number.isFinite(t.matched.value) || !Number.isFinite(t.matched.previous) || !Number.isInteger(t.matched.days) || t.matched.days < 1 ||
+          t.matched.days !== Math.min(t.daysCovered ?? 0, t.previousDaysCovered ?? 0))) {
+        out.push({ rule: "scorecard-measured", field: `${at}.matched`, match: t.id, message: "The matched figures cover the days both months have: as many as the shorter of the two." });
+      }
     }
     if (tileNeedsAction(t) && t.actions.length === 0) {
       const why = tileFalling(t) ? `fell from ${t.previous} to ${t.value}` : `is weak: ${t.weak}`;

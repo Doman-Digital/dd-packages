@@ -241,6 +241,41 @@ describe("tileTrend", () => {
   });
 });
 
+describe("whole months of different lengths (matched days)", () => {
+  // December's 31 days beside November's 30: the client reads the whole months, the arrow is judged on days 1 to 30 of each.
+  const months = (value: number, previous: number, matched?: [number, number]) =>
+    measured({ value, previous, daysCovered: 31, previousDaysCovered: 30, ...(matched ? { matched: { value: matched[0], previous: matched[1], days: 30 } } : {}) });
+
+  it("judges the move on the days both months have", () => {
+    expect([tileArrow(months(400, 300, [385, 300])), tileTrend(months(400, 300, [385, 300]))]).toEqual(["up", "up"]);
+    expect([tileArrow(months(200, 300, [195, 300])), tileFalling(months(200, 300, [195, 300]))]).toEqual(["down", true]);
+    expect(tileTrend(months(300, 310, [298, 310]))).toBe("flat");
+  });
+
+  it("never lets an arrow contradict the two whole-month numbers beside it", () => {
+    // 31 days beat 30 only by being longer: level, never up and never a fall that needs an action.
+    expect([tileArrow(months(310, 305, [300, 305])), tileFalling(months(310, 305, [300, 305]))]).toEqual(["same", false]);
+    // March's 31 days against February's 28: the matched fall is past the noise, but the client reads a rise.
+    const march = measured({ value: 305, previous: 300, daysCovered: 31, previousDaysCovered: 28, matched: { value: 265, previous: 300, days: 28 } });
+    expect([tileArrow(march), tileTrend(march), tileNeedsAction(march)]).toEqual(["same", "flat", false]);
+    // A shorter month after a longer one, February against January.
+    const february = measured({ value: 280, previous: 300, daysCovered: 28, previousDaysCovered: 31, matched: { value: 280, previous: 270, days: 28 } });
+    expect(tileArrow(february)).toBe("same");
+  });
+
+  it("still gives no comparison without the matched figures, and ignores them when the months are the same length", () => {
+    expect(tileArrow(months(400, 300))).toBeNull();
+    expect(tileArrow(measured({ matched: { value: 9, previous: 1, days: 28 } }))).toBe("down");
+  });
+
+  it("asks for the matched figures over exactly the shorter month's days", () => {
+    expect(rules(card([months(400, 300, [385, 300])]))).toEqual([]);
+    const wrong = months(400, 300, [385, 300]);
+    expect(rules(card([{ ...wrong, matched: { ...wrong.matched!, days: 31 } }]))).toEqual(["scorecard-measured"]);
+    expect(rules(card([{ ...wrong, previous: null }]))).toEqual(["scorecard-measured"]);
+  });
+});
+
 describe("lintScorecard", () => {
   it("fails a falling tile with no actions", () => {
     expect(rules(card([measured()]))).toEqual(["scorecard-no-action"]);

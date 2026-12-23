@@ -205,12 +205,23 @@ export type ScorecardTile = {
   status: ScorecardTileStatus;
   /** This month's figure. Null while the tile is starting. */
   value: number | null;
-  /** The figure for the same days of the month before. Null when there is no fair comparison: never a zero. */
+  /**
+   * The month before's figure: the same days of it, or the whole month when `matched` carries the fair comparison. Null when
+   * there is no fair comparison: never a zero.
+   */
   previous: number | null;
   /** How many days `value` covers, for example 28 for 1 to 28 November. Null while starting. */
   daysCovered: number | null;
-  /** How many days `previous` covers. Required whenever `previous` is set; a different count means no comparison, so no arrow. */
+  /**
+   * How many days `previous` covers. Required whenever `previous` is set. A different count means no comparison, so no arrow,
+   * unless `matched` carries the figures for the days both months have.
+   */
   previousDaysCovered?: number | null;
+  /**
+   * Whole months of different lengths (the founder's calendar, 23 December 2026): `value` and `previous` are whole-month figures,
+   * and these are the same two figures over the first `days` days of each, the days both months have. The arrow is judged on them.
+   */
+  matched?: { value: number; previous: number; days: number };
   /** Which way is good. Default "higher"; a position on Google is better lower. */
   better?: "higher" | "lower";
   unit?: "count" | "percent" | "score" | "position";
