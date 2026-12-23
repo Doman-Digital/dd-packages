@@ -59,7 +59,9 @@ window ends.
 
 - **Every method rejects when the store cannot answer.** The site decides what that means. A form should let the visitor
   through and report it: a form that refused when its store vanished lost every enquiry for weeks.
-- **A binding is checked when the Worker deploys**, so a missing store stops the deploy, not the form.
+- **Test that every environment has the binding.** A deploy fails when the class is not exported, but an environment
+  that leaves the binding out deploys, and its calls reject when they are made.
+- **A dropped call is asked once more**, except a claim: a repeat could refuse the rightful caller.
 - **The first deploy cannot be rolled back past.** It creates the class, so fix a problem with a new deploy.
 - **Data stays in the EU** unless `jurisdiction: null`. `wrangler dev` has no jurisdictions and runs without one.
 - **No address or id is stored as a name.** Keys are hashed. Pass `salt` for anything a person could guess, such as an IP.

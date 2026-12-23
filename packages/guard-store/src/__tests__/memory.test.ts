@@ -106,6 +106,28 @@ describe("a store that cannot answer", () => {
     await expect(store.hit(sliding, "a")).rejects.toThrow("down");
   });
 
+  it("asks once more, of a fresh stub, when the object was moving, and never repeats a claim", async () => {
+    let stubs = 0;
+    const failing = (flags: object, failures: number) => {
+      stubs = 0;
+      const answer = async () => {
+        if (stubs <= failures) throw Object.assign(new Error("connection lost"), flags);
+        return { success: true, remaining: 1, reset: 0 };
+      };
+      return guardStore(binding(() => (stubs++, { sliding: answer, claim: answer })));
+    };
+    expect((await failing({ retryable: true }, 1).hit(sliding, "a")).success).toBe(true);
+    expect(stubs).toBe(2);
+    await expect(failing({ retryable: true }, 9).hit(sliding, "a")).rejects.toThrow("connection lost");
+    expect(stubs).toBe(2);
+    for (const flags of [{}, { retryable: true, overloaded: true }]) {
+      await expect(failing(flags, 1).hit(sliding, "a")).rejects.toThrow("connection lost");
+      expect(stubs).toBe(1);
+    }
+    await expect(failing({ retryable: true }, 1).claim("run", 300)).rejects.toThrow("connection lost");
+    expect(stubs).toBe(1);
+  });
+
   it("rejects when the call never returns", async () => {
     const store = guardStore(binding(() => ({ sliding: () => new Promise(() => {}) })), { timeoutMs: 20 });
     await expect(store.hit(sliding, "a")).rejects.toThrow("in 20 ms");

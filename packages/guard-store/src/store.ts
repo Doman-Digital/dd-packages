@@ -68,14 +68,23 @@ function placed(namespace: GuardStoreNamespace, jurisdiction: "eu" | null): Guar
 export function guardStore(namespace: GuardStoreNamespace, options: GuardStoreOptions = {}): GuardStore {
   const { jurisdiction = "eu", timeoutMs = 3000, salt = "" } = options;
 
-  async function ask<T>(kind: string, key: string, call: (object: GuardStoreRpc) => Promise<T>): Promise<T> {
+  async function ask<T>(kind: string, key: string, call: (object: GuardStoreRpc) => Promise<T>, again = true): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error(`guard store gave no answer in ${timeoutMs} ms`)), timeoutMs);
     });
     const answer = async () => {
       const ns = placed(namespace, jurisdiction);
-      return call(ns.get(ns.idFromName(await objectName(kind, key, salt))) as GuardStoreRpc);
+      const id = ns.idFromName(await objectName(kind, key, salt));
+      try {
+        return await call(ns.get(id) as GuardStoreRpc);
+      } catch (error) {
+        // An object that is moving or restarting drops the call. Cloudflare marks that `retryable`, and asks for a fresh
+        // stub. An overloaded object is left alone: another call only adds to its queue.
+        const flags = error as { retryable?: unknown; overloaded?: unknown } | null;
+        if (!again || flags?.retryable !== true || flags.overloaded === true) throw error;
+        return call(ns.get(id) as GuardStoreRpc);
+      }
     };
     try {
       return await Promise.race([answer(), late]);
@@ -90,7 +99,8 @@ export function guardStore(namespace: GuardStoreNamespace, options: GuardStoreOp
   return {
     hit: (limit, id) => count(limit, id, true),
     peek: (limit, id) => count(limit, id, false),
-    claim: (key, ttlSeconds) => ask("claim", key, (object) => object.claim(ttlSeconds)),
+    // Never asked twice: if the first call landed and only its answer was lost, a second would refuse the rightful caller.
+    claim: (key, ttlSeconds) => ask("claim", key, (object) => object.claim(ttlSeconds), false),
     read: <T>(key: string) => ask("value", key, (object) => object.read() as Promise<T | null>),
     write: (key, value, ttlSeconds) => ask("value", key, (object) => object.write(value, ttlSeconds)),
   };
