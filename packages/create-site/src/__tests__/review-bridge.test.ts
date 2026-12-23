@@ -1,7 +1,7 @@
 // The review deployment of a scaffolded Astro site: the wrangler review environment, and the Worker that
 // frames only by the portal there and nowhere else. The live environment must pass through untouched.
 
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, afterEach, describe, expect, test, vi } from "vitest";
@@ -54,6 +54,31 @@ describe("wrangler review environment", () => {
     const root = await scaffold();
     expect(existsSync(join(root, "wrangler.jsonc"))).toBe(false);
     expect(existsSync(join(root, "worker/review.mjs"))).toBe(true);
+  });
+
+  test("a site with its own worker/review.mjs keeps it, --force included, and --check does not call it drift", async () => {
+    const root = makeProject("astro");
+    roots.push(root);
+    const own = "// The site's own review deployment.\nexport const withReview = (response) => response;\n";
+    mkdirSync(join(root, "worker"));
+    writeFileSync(join(root, "worker/review.mjs"), own);
+    const answers = ["--yes", "--no-gate", "--skip-install", "--answers", writeAnswers(root)];
+    expect(await run([...answers, "--force"], captureIo(root).io)).toBe(0);
+    expect(readFileSync(join(root, "worker/review.mjs"), "utf8")).toBe(own);
+    const { io, out, err } = captureIo(root);
+    await run([...answers, "--check"], io);
+    const said = [...out, ...err].join("\n");
+    expect(said).toMatch(/worker\/review\.mjs is the site's own/);
+    expect(said).not.toMatch(/differs from the house template: worker\/review\.mjs/);
+  });
+
+  test("the scaffolded worker/review.mjs, once edited, is still drift", async () => {
+    const root = await scaffold();
+    const path = join(root, "worker/review.mjs");
+    writeFileSync(path, `${readFileSync(path, "utf8")}\n// edited\n`);
+    const { io, out, err } = captureIo(root);
+    expect(await run(["--yes", "--no-gate", "--skip-install", "--answers", writeAnswers(root), "--check"], io)).toBe(3);
+    expect([...out, ...err].join("\n")).toMatch(/differs from the house template: worker\/review\.mjs/);
   });
 
   test("the review environment passes the protected-staging check, and a route on it is refused", async () => {

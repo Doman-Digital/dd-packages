@@ -3,8 +3,9 @@
 // (Doman-Digital/dd-library).
 //
 // Two separate choices in one record:
-//   measurement  the consent-based tools (GA4, PostHog, pixels). Off until the
-//                visitor accepts; no record means off. A tool that sets or
+//   measurement  the tools that need consent, such as analytics that set
+//                cookies and advertising pixels. Off until the visitor
+//                accepts; no record means off. A tool that sets or
 //                reads identifiers calls getConsent() and loads nothing unless
 //                measurement is true, then listens for CONSENT_EVENT so a
 //                choice made on this page takes effect without a reload.
