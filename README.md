@@ -10,6 +10,7 @@ Doman Digital's public npm packages, in one repo.
 | [`@domandigital/create-site`](packages/create-site) | The first thing that runs on a new client site | [npm](https://www.npmjs.com/package/@domandigital/create-site) |
 | [`@domandigital/briefing`](packages/briefing) | The editorial rules for a client briefing: what it says, in what order, and the copy gate | [npm](https://www.npmjs.com/package/@domandigital/briefing) |
 | [`@domandigital/craft`](packages/craft) | The house design and copy standards, and the checks that enforce them | [npm](https://www.npmjs.com/package/@domandigital/craft) |
+| [`@domandigital/guard-store`](packages/guard-store) | Rate limits, one-time claims and short-lived values in a Durable Object, in place of Redis | [npm](https://www.npmjs.com/package/@domandigital/guard-store) |
 | [`@domandigital/graph`](packages/graph) | Schema.org entity-graph builders | [npm](https://www.npmjs.com/package/@domandigital/graph) |
 | [`@domandigital/gbp`](packages/gbp) | Google Business Profile OAuth + reviews client | [npm](https://www.npmjs.com/package/@domandigital/gbp) |
 | [`@domandigital/sanity-copy`](packages/sanity-copy) | craft's copy rules as Sanity Studio field warnings | [npm](https://www.npmjs.com/package/@domandigital/sanity-copy) |
