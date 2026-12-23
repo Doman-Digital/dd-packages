@@ -88,10 +88,10 @@
     "@sentry/cloudflare": "^11.28.0",
     "@sentry/core": "^11.28.0",
     "@sentry/core-v10": "npm:@sentry/core@^10.78.2",
-    "@types/node": "^20.19.43",
-    "tsup": "^8.5.1",
+    "@types/node": "^22.20.8",
+    "tsup": "^9.0.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.12"
