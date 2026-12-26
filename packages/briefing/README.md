@@ -102,6 +102,11 @@ copy gate checks them.
 and never fewer than 3, is flat. It gives null when the comparison would be
 unfair: the earlier figure is missing, or the two months cover different days.
 
+Whole months differ in length. A tile can show both whole-month figures and carry
+`matched`, the same two figures over the days both months have (`days` is the
+shorter month). The arrow is judged on those. When the whole months moved the
+other way, the move is level, so an arrow never contradicts the numbers beside it.
+
 `tileArrow` is the arrow the email draws, on any move, as the signed-off mock
 does. `tileTrend` decides whether a move is beyond the noise. A tile that
 compares with last month must say `previousDaysCovered`.
