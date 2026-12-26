@@ -1,5 +1,11 @@
 # @domandigital/briefing
 
+## 0.13.0
+
+### Minor Changes
+
+- d3842b1: A scorecard tile can show whole months of different lengths: `matched` carries the figures for the days both months have, and the arrow is judged on those.
+
 ## 0.12.3
 
 ### Patch Changes
