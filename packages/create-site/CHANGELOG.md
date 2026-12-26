@@ -1,5 +1,11 @@
 # @domandigital/create-site
 
+## 0.14.2
+
+### Patch Changes
+
+- 7c9ce76: The protected staging check reads Cloudflare with the command names the `cf` tool uses now (`organizations list`, `access groups list`). The old names print help and no data, so a staging deploy stopped before it could check the sign-in.
+
 ## 0.14.1
 
 ### Patch Changes
