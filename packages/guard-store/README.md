@@ -42,7 +42,7 @@ The site only binds it, and needs no class or migration:
 "durable_objects": { "bindings": [{ "name": "GUARD_STORE", "class_name": "GuardStore", "script_name": "my-site-store" }] }
 ```
 
-Deploy the store first: the site's own deploy fails while the store does not exist. The store changes only when this
+Deploy the store first, because the site's binding names it. The store changes only when this
 package does.
 
 **Moving a site that already holds the class:** point the binding at the new Worker, and leave the class exported and its
@@ -115,7 +115,9 @@ window ends.
 - **A slow first use can pass the 3 seconds.** For values a person is waiting on, such as an emailed link, use
   `guardStore(binding, { timeoutMs: 4000, tries: 2 })`: `read`, `write` and `remove` are asked again when no answer
   comes, a claim is asked once and may take the full 8 seconds, and a limit keeps to one try of `timeoutMs`. Keep a
-  second store with the defaults for limits, so that a late one lets people through sooner.
+  second store with the defaults for limits, so that a late one lets people through sooner. Use `tries` for keys that
+  are written once, such as a random token: a first call that only seemed lost can still land after a later change to
+  the same key, and bring back an old value or remove a new one.
 - **The first deploy cannot be rolled back past.** It creates the class, so fix a problem with a new deploy.
 - **Data stays in the EU** unless `jurisdiction: null`. `wrangler dev` has no jurisdictions and runs without one.
 - **No address or id is stored as a name.** Keys are hashed. Pass `salt` for anything a person could guess, such as an IP.

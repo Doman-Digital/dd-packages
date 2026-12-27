@@ -43,8 +43,9 @@ export interface GuardStoreOptions {
   /** A call that takes longer rejects. Defaults to 3000. */
   timeoutMs?: number;
   /**
-   * How often `read`, `write` and `remove` are asked, `timeoutMs` each, when no answer comes. Defaults to 1. Repeating
-   * them does no harm. `claim` and `release` are asked once and may take all of that time together. `hit` and `peek`
+   * How often `read`, `write` and `remove` are asked, `timeoutMs` each, when no answer comes. Defaults to 1. A
+   * first call that only seemed lost can still land, even after a later change to the same key, so use it for keys that
+   * are written once, such as a link with a random token. `claim` and `release` are asked once and may take all of that time together. `hit` and `peek`
    * keep to one `timeoutMs`, because a limit that is late should let people through.
    */
   tries?: number;
@@ -107,7 +108,7 @@ export function guardStore(namespace: GuardStoreNamespace, options: GuardStoreOp
     }
   }
 
-  /** For calls that may safely land twice: asked up to `tries` times while no answer comes. */
+  /** Values only, never a count or a claim: asked up to `tries` times while no answer comes. */
   async function askUntilAnswered<T>(key: string, call: (object: GuardStoreRpc) => Promise<T>): Promise<T> {
     for (let left = tries - 1; ; left -= 1) {
       try {
