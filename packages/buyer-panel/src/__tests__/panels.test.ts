@@ -18,6 +18,18 @@ describe("the panel files in panels/", () => {
     expect(files).not.toContain("dd-redesign.json");
   });
 
+  // DOM-544: DD's own panel is recorded as Amazon Bedrock, EU profiles. It was moved to another provider while the
+  // record stayed, and stopped running when that provider refused it. To change the provider on purpose, change the
+  // `buyer-panel` row in dd-repo-registry ai-workloads.yaml and this test together.
+  it("dd-live-build.json calls only the eu. Bedrock profiles the registry records", () => {
+    const raw = JSON.parse(readFileSync(join(PANELS, "dd-live-build.json"), "utf8")) as Panel;
+    const choices = [...raw.variants, raw.evaluator!];
+    for (const c of choices) {
+      expect(c.provider).toBe("bedrock");
+      expect(c.model).toMatch(/^eu\./);
+    }
+  });
+
   for (const f of files) {
     describe(f, () => {
       const raw = JSON.parse(readFileSync(join(PANELS, f), "utf8")) as Panel;
