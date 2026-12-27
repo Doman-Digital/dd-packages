@@ -20,6 +20,10 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./worker": {
+      "types": "./dist/worker.d.ts",
+      "default": "./dist/worker.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -29,7 +33,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format cjs,esm --dts --clean",
+    "build": "tsup src/index.ts --format cjs,esm --dts --clean && tsup src/worker.ts --format esm --dts --external cloudflare:workers",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && vitest run --config vitest.workers.config.ts",
     "prepublishOnly": "pnpm run build"

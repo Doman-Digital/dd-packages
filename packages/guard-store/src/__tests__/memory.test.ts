@@ -164,6 +164,56 @@ describe("a store that cannot answer", () => {
     await expect(store.hit(sliding, "a")).rejects.toThrow("in 20 ms");
   });
 
+  describe("with tries: 2", () => {
+    /** Answers each call after the given wait in ms; "never" is no answer at all. */
+    const slow = (...waits: (number | "never")[]) => {
+      const calls: string[] = [];
+      const answer = (name: string, value?: unknown) => () => {
+        const wait = waits[calls.length] ?? "never";
+        calls.push(name);
+        return new Promise((done) => { if (wait !== "never") setTimeout(() => done(value), wait); });
+      };
+      const object = { read: answer("read", "kept"), write: answer("write"), remove: answer("remove"), claim: answer("claim", true), release: answer("release", true), sliding: answer("sliding") };
+      return { calls, store: guardStore(binding(() => object), { timeoutMs: 50, tries: 2 }) };
+    };
+
+    it("asks for a value again when no answer came", async () => {
+      const { calls, store } = slow("never", 1, "never", 1, "never", 1);
+      expect(await store.read("a")).toBe("kept");
+      await store.write("a", 1, 60);
+      await store.remove("a");
+      expect(calls).toEqual(["read", "read", "write", "write", "remove", "remove"]);
+    });
+
+    it("rejects once every try is used up", async () => {
+      const { calls, store } = slow();
+      await expect(store.read("a")).rejects.toThrow("in 50 ms");
+      expect(calls).toEqual(["read", "read"]);
+    });
+
+    it("asks for a claim or a release once, and gives it the whole time", async () => {
+      const { calls, store } = slow(70, 70);
+      expect(await store.claim("a", 60, "me")).toBe(true);
+      expect(await store.release("a", "me")).toBe(true);
+      expect(calls).toEqual(["claim", "release"]);
+      await expect(store.claim("a", 60)).rejects.toThrow("in 100 ms");
+    });
+
+    it("keeps a limit to one try and the short time", async () => {
+      const { calls, store } = slow();
+      await expect(store.hit(sliding, "a")).rejects.toThrow("in 50 ms");
+      expect(calls).toEqual(["sliding"]);
+    });
+
+    it("does not repeat an error, and refuses a number of tries that makes no sense", async () => {
+      let asked = 0;
+      const broken = binding(() => ({ read: async () => { asked += 1; throw new Error("down"); } }));
+      await expect(guardStore(broken, { tries: 3 }).read("a")).rejects.toThrow("down");
+      expect(asked).toBe(1);
+      for (const tries of [0, 1.5, Number.NaN]) expect(() => guardStore(broken, { tries })).toThrow(RangeError);
+    });
+  });
+
   it("rejects, and does not quietly store elsewhere, when the EU cannot be asked for", async () => {
     const plain = { idFromName: (name: string) => name, get: () => ({ claim: async () => true }) };
     await expect(guardStore(plain).claim("x", 1)).rejects.toThrow("jurisdiction support");
