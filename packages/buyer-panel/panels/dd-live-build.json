@@ -25,20 +25,20 @@
   "variants": [
     {
       "id": "a",
-      "provider": "anthropic",
-      "model": "claude-haiku-4-5-20251001",
+      "provider": "bedrock",
+      "model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
       "temperature": 0.3
     },
     {
       "id": "b",
-      "provider": "anthropic",
-      "model": "claude-haiku-4-5-20251001",
+      "provider": "bedrock",
+      "model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
       "temperature": 1.0
     }
   ],
   "evaluator": {
-    "provider": "anthropic",
-    "model": "claude-sonnet-4-6",
+    "provider": "bedrock",
+    "model": "eu.anthropic.claude-sonnet-4-6",
     "temperature": 0
   },
   "firstImpressionQuestion": "In your own words, what does this company do?",
