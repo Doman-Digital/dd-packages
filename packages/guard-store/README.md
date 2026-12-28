@@ -11,6 +11,50 @@ No dependencies. It runs in a Worker, and loads in Node for a site's build and t
 pnpm add @domandigital/guard-store
 ```
 
+The store can live in a Worker of its own, or inside the site's Worker.
+
+### In a Worker of its own (for a large app)
+
+The first use of each new name starts an object, and starting it loads the whole Worker the class lives in. A large app
+makes that slow; this Worker is a few kilobytes. Two files, for example in `store/`:
+
+```ts
+// store/worker.ts
+import { DurableObject } from "cloudflare:workers";
+import { guardStoreOn } from "@domandigital/guard-store";
+
+export class GuardStore extends guardStoreOn(DurableObject) {}
+export default { fetch: () => new Response("Not found", { status: 404 }) };
+```
+
+```jsonc
+// store/wrangler.jsonc. Staging gets a second one, with its own name.
+{
+  "name": "my-site-store",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "GUARD_STORE", "class_name": "GuardStore" }] },
+  "migrations": [{ "tag": "guard-store", "new_sqlite_classes": ["GuardStore"] }]
+}
+```
+
+The site only binds it, and needs no class or migration:
+
+```jsonc
+"durable_objects": { "bindings": [{ "name": "GUARD_STORE", "class_name": "GuardStore", "script_name": "my-site-store" }] }
+```
+
+Deploy the store first, because the site's binding names it. The store changes only when this
+package does.
+
+**Moving a site that already holds the class:** point the binding at the new Worker, and leave the class exported and its
+migration listed. Its old records then expire by themselves, and going back is one binding. Counts and waiting values
+start again once, at the switch. Never list the class under `deleted_classes` in the same release.
+
+### Inside the site's Worker (for a small site)
+
 Export the class from the Worker's entry file:
 
 ```ts
@@ -72,6 +116,12 @@ window ends.
 - **Test that every environment has the binding.** A deploy fails when the class is not exported, but an environment
   that leaves the binding out deploys, and its calls reject when they are made.
 - **A dropped call is asked once more**, except a claim: a repeat could refuse the rightful caller.
+- **A slow first use can pass the 3 seconds.** For values a person is waiting on, such as an emailed link, use
+  `guardStore(binding, { timeoutMs: 4000, tries: 2 })`: `read`, `write` and `remove` are asked again when no answer
+  comes, a claim is asked once and may take the full 8 seconds, and a limit keeps to one try of `timeoutMs`. Keep a
+  second store with the defaults for limits, so that a late one lets people through sooner. Use `tries` for keys that
+  are written once, such as a random token: a first call that only seemed lost can still land after a later change to
+  the same key, and bring back an old value or remove a new one.
 - **The first deploy cannot be rolled back past.** It creates the class, so fix a problem with a new deploy.
 - **Data stays in the EU** unless `jurisdiction: null`. `wrangler dev` has no jurisdictions and runs without one.
 - **No address or id is stored as a name.** Keys are hashed. Pass `salt` for anything a person could guess, such as an IP.

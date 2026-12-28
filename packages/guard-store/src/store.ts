@@ -42,9 +42,18 @@ export interface GuardStoreOptions {
   jurisdiction?: "eu" | null;
   /** A call that takes longer rejects. Defaults to 3000. */
   timeoutMs?: number;
+  /**
+   * How often `read`, `write` and `remove` are asked, `timeoutMs` each, when no answer comes. Defaults to 1. A
+   * first call that only seemed lost can still land, even after a later change to the same key, so use it for keys that
+   * are written once, such as a link with a random token. `claim` and `release` are asked once and may take all of that time together. `hit` and `peek`
+   * keep to one `timeoutMs`, because a limit that is late should let people through.
+   */
+  tries?: number;
   /** Mixed into every key before it is hashed, so an IP address cannot be found by trying them all. */
   salt?: string;
 }
+
+class NoAnswer extends Error {}
 
 /** Object names are hashes: no IP address, email or user id is ever stored as a name. */
 async function objectName(kind: string, key: string, salt: string): Promise<string> {
@@ -70,12 +79,14 @@ function placed(namespace: GuardStoreNamespace, jurisdiction: "eu" | null): Guar
  * a form should let the visitor through and report it, because a lost enquiry costs more than an extra one.
  */
 export function guardStore(namespace: GuardStoreNamespace, options: GuardStoreOptions = {}): GuardStore {
-  const { jurisdiction = "eu", timeoutMs = 3000, salt = "" } = options;
+  const { jurisdiction = "eu", timeoutMs = 3000, tries = 1, salt = "" } = options;
+  if (!Number.isInteger(tries) || tries < 1) throw new RangeError("tries must be a whole number from 1");
 
-  async function ask<T>(kind: string, key: string, call: (object: GuardStoreRpc) => Promise<T>, again = true): Promise<T> {
+  /** One question, and one more for `retryable` errors only. Rejects with NoAnswer after `patience` ms. */
+  async function ask<T>(kind: string, key: string, call: (object: GuardStoreRpc) => Promise<T>, again = true, patience = timeoutMs): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`guard store gave no answer in ${timeoutMs} ms`)), timeoutMs);
+      timer = setTimeout(() => reject(new NoAnswer(`guard store gave no answer in ${patience} ms`)), patience);
     });
     const answer = async () => {
       const ns = placed(namespace, jurisdiction);
@@ -97,6 +108,17 @@ export function guardStore(namespace: GuardStoreNamespace, options: GuardStoreOp
     }
   }
 
+  /** Values only, never a count or a claim: asked up to `tries` times while no answer comes. */
+  async function askUntilAnswered<T>(key: string, call: (object: GuardStoreRpc) => Promise<T>): Promise<T> {
+    for (let left = tries - 1; ; left -= 1) {
+      try {
+        return await ask("value", key, call);
+      } catch (error) {
+        if (left <= 0 || !(error instanceof NoAnswer)) throw error;
+      }
+    }
+  }
+
   const count = (limit: Limit, id: string, record: boolean) =>
     ask(`limit:${limit.window}`, JSON.stringify([limit.name, id]), (object) => object[limit.window](limit.max, limit.windowSeconds, record));
 
@@ -104,11 +126,11 @@ export function guardStore(namespace: GuardStoreNamespace, options: GuardStoreOp
     hit: (limit, id) => count(limit, id, true),
     peek: (limit, id) => count(limit, id, false),
     // Never asked twice: if the first call landed and only its answer was lost, a second would refuse the rightful caller.
-    claim: (key, ttlSeconds, holder) => ask("claim", key, (object) => object.claim(ttlSeconds, holder), false),
-    release: (key, holder) => ask("claim", key, (object) => object.release(holder)),
-    read: <T>(key: string) => ask("value", key, (object) => object.read() as Promise<T | null>),
-    write: (key, value, ttlSeconds) => ask("value", key, (object) => object.write(value, ttlSeconds)),
-    remove: (key) => ask("value", key, (object) => object.remove()),
+    claim: (key, ttlSeconds, holder) => ask("claim", key, (object) => object.claim(ttlSeconds, holder), false, timeoutMs * tries),
+    release: (key, holder) => ask("claim", key, (object) => object.release(holder), true, timeoutMs * tries),
+    read: <T>(key: string) => askUntilAnswered(key, (object) => object.read() as Promise<T | null>),
+    write: (key, value, ttlSeconds) => askUntilAnswered(key, (object) => object.write(value, ttlSeconds)),
+    remove: (key) => askUntilAnswered(key, (object) => object.remove()),
   };
 }
 
