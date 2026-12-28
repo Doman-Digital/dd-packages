@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 
 // The store Worker as a site deploys it, beside the one under test, so a binding with `scriptName` is tried for real.
 const outDir = "node_modules/.store-worker";
-await build({ entry: ["src/worker.ts"], format: ["esm"], external: ["cloudflare:workers"], outDir, config: false, silent: true, splitting: false });
+await build({ entry: ["src/__tests__/worker.ts"], format: ["esm"], external: ["cloudflare:workers"], outDir, config: false, silent: true, splitting: false });
 
 const compatibilityDate = "2026-10-01";
 
@@ -12,7 +12,7 @@ const compatibilityDate = "2026-10-01";
 export default defineConfig({
   plugins: [
     cloudflareTest({
-      main: "./src/worker.ts",
+      main: "./src/__tests__/worker.ts",
       miniflare: {
         compatibilityDate,
         durableObjects: {

@@ -20,7 +20,11 @@ makes that slow; this Worker is a few kilobytes. Two files, for example in `stor
 
 ```ts
 // store/worker.ts
-export { GuardStore, default } from "@domandigital/guard-store/worker";
+import { DurableObject } from "cloudflare:workers";
+import { guardStoreOn } from "@domandigital/guard-store";
+
+export class GuardStore extends guardStoreOn(DurableObject) {}
+export default { fetch: () => new Response("Not found", { status: 404 }) };
 ```
 
 ```jsonc
