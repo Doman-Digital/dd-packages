@@ -128,3 +128,33 @@ what is wrong:
 - Anyone can post to a public endpoint with a forged header. The figures guide
   improvements; nothing is billed or paid from them. A flood can fill a day's
   cap, which the `capped` flag shows.
+
+## Optional visit attribution
+
+The separate `@domandigital/journeys/attribution` entry point is off on every
+site by default. Importing it runs no tracking. The existing statistics switch
+cannot grant permission to follow a visit.
+
+Use only on a reviewed public site with separate, current visitor permission.
+Set `privacy` from the site's register, `approved` from its attribution policy and `origin` from
+trusted configuration. Give `publicPage` an explicit list of permitted public
+paths. Keep private routes and sensitive sites out. This module has no network
+client. The first-party Secure cookie is host-only and accompanies requests to
+that host. Exclude cookie headers from logs, errors and onward requests. Its
+random reference is pseudonymous. Keep it out of reporting.
+
+1. Call `arrive(options)` after permission on each permitted page.
+2. Read permission afresh through `consent`. Use `off`, `visit` or `return`.
+   A visit ends after 30 minutes idle. Return measurement expires 30 days
+   after the first page even when someone visits every day.
+3. On withdrawal, downgrade or policy removal call `forgetAttribution()`
+   immediately, including when removing the integration. A refusal before
+   opt-in leaves the device untouched.
+4. Use `currentAttribution(options)` at conversion. Keep the form working when
+   this returns null. Never add a conversion because a browser claimed one.
+5. On the server, supply `attributionTotals` with one entry per independently
+   verified, deduplicated outcome for one client, period and outcome type.
+   Supply null for an unknown source. Verify permission independently.
+   First source, last known non-direct source and converting visit each sum
+   to the outcome total. Assists can overlap. Never add those columns.
+   Apply disclosure controls before publishing even aggregate results.
