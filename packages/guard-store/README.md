@@ -105,9 +105,25 @@ try {
 | `claim(key, ttlSeconds)` | True the first time, false until it expires. DD Checks' replay guard is `(runId) => store.claim("synth:" + runId, 300)` |
 | `claim(key, ttlSeconds, holder)`, `release(key, holder)` | A lock: only its holder can end it early, and it ends by itself if the holder dies |
 | `read(key)`, `write(key, value, ttlSeconds)`, `remove(key)` | A small value that expires, or is forgotten sooner |
+| `writeIfAbsent(key, value, ttlSeconds)` | Writes only when no value is held, and says whether it did |
+| `take(key)` | The value, forgotten in the same step, so only one caller gets it |
+| `timedList(key, keepSeconds)` | A small queue: `add(members, at, keepEarliest)`, `due(before, limit)`, `remove(members)` |
 
 `sliding` allows at most `max` in any window and does not count refused requests. `fixed` counts every request until the
 window ends.
+
+A timed list holds names that each have a time, in epoch milliseconds, such as messages waiting to be sent:
+
+```ts
+const held = store.timedList("held-messages", 2 * 24 * 60 * 60); // each ends two days after its time
+await held.add([messageId], sendAt, true); // true: if it is already waiting, keep the earlier time
+const due = await held.due(Date.now(), 100); // earliest first, and still in the list
+await held.remove(due);
+```
+
+Every member ends by itself. `due` and `remove` are separate calls, so two runs at once can both be given a member:
+claim it first if that matters. A list is one stored record, so it is for small queues: at most 5,000 members of up to
+128 characters. An `add` that would pass that rejects, and nothing from it is added.
 
 ## What to know
 
@@ -115,13 +131,17 @@ window ends.
   through and report it: a form that refused when its store vanished lost every enquiry for weeks.
 - **Test that every environment has the binding.** A deploy fails when the class is not exported, but an environment
   that leaves the binding out deploys, and its calls reject when they are made.
-- **A dropped call is asked once more**, except a claim: a repeat could refuse the rightful caller.
+- **A dropped call is asked once more**, except `claim`, `writeIfAbsent` and `take`: a repeat could refuse the rightful
+  caller, or lose the value the first call took. A `take` that rejects may still have removed the value.
 - **A slow first use can pass the 3 seconds.** For values a person is waiting on, such as an emailed link, use
-  `guardStore(binding, { timeoutMs: 4000, tries: 2 })`: `read`, `write` and `remove` are asked again when no answer
-  comes, a claim is asked once and may take the full 8 seconds, and a limit keeps to one try of `timeoutMs`. Keep a
+  `guardStore(binding, { timeoutMs: 4000, tries: 2 })`: `read`, `write`, `remove` and a list's `due` are asked again
+  when no answer comes. `claim`, `writeIfAbsent`, `take` and a list's `add` and `remove` are not asked again for being
+  late, and may take the full 8 seconds, and a limit keeps to one try of `timeoutMs`. Keep a
   second store with the defaults for limits, so that a late one lets people through sooner. Use `tries` for keys that
   are written once, such as a random token: a first call that only seemed lost can still land after a later change to
   the same key, and bring back an old value or remove a new one.
+- **Deploy the store before the site calls something new.** `writeIfAbsent`, `take` and `timedList` arrived in 0.4.0,
+  and a store Worker built from an earlier version rejects them.
 - **The first deploy cannot be rolled back past.** It creates the class, so fix a problem with a new deploy.
 - **Data stays in the EU** unless `jurisdiction: null`. `wrangler dev` has no jurisdictions and runs without one.
 - **No address or id is stored as a name.** Keys are hashed. Pass `salt` for anything a person could guess, such as an IP.

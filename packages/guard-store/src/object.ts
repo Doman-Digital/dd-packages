@@ -1,4 +1,20 @@
-import { claim, expire, fixedWindow, readValue, release, removeValue, slidingWindow, writeValue, type GuardStorage, type LimitResult } from "./rules.js";
+import {
+  claim,
+  expire,
+  fixedWindow,
+  listAdd,
+  listDue,
+  listRemove,
+  readValue,
+  release,
+  removeValue,
+  slidingWindow,
+  takeValue,
+  writeValue,
+  writeValueIfAbsent,
+  type GuardStorage,
+  type LimitResult,
+} from "./rules.js";
 
 /** What the Durable Object answers over RPC. */
 export interface GuardStoreRpc {
@@ -9,6 +25,11 @@ export interface GuardStoreRpc {
   read(): Promise<unknown>;
   write(value: unknown, ttlSeconds: number): Promise<void>;
   remove(): Promise<void>;
+  writeIfAbsent(value: unknown, ttlSeconds: number): Promise<boolean>;
+  take(): Promise<unknown>;
+  listAdd(members: string[], at: number, keepSeconds: number, keepEarliest: boolean): Promise<void>;
+  listDue(before: number, limit: number): Promise<string[]>;
+  listRemove(members: string[]): Promise<void>;
 }
 
 const storageOf = (object: unknown) => (object as { ctx: { storage: GuardStorage } }).ctx.storage;
@@ -46,6 +67,21 @@ export function guardStoreOn<Base extends abstract new (...args: any[]) => objec
     }
     remove() {
       return removeValue(storageOf(this));
+    }
+    writeIfAbsent(value: unknown, ttlSeconds: number) {
+      return writeValueIfAbsent(storageOf(this), Date.now(), value, ttlSeconds);
+    }
+    take() {
+      return takeValue(storageOf(this), Date.now());
+    }
+    listAdd(members: string[], at: number, keepSeconds: number, keepEarliest: boolean) {
+      return listAdd(storageOf(this), Date.now(), members, at, keepSeconds, keepEarliest);
+    }
+    listDue(before: number, limit: number) {
+      return listDue(storageOf(this), Date.now(), before, limit);
+    }
+    listRemove(members: string[]) {
+      return listRemove(storageOf(this), Date.now(), members);
     }
     alarm() {
       return expire(storageOf(this), Date.now());
