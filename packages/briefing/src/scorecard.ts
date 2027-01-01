@@ -145,6 +145,9 @@ export function lintScorecard(s: Scorecard): LintFinding[] {
         out.push({ rule: "scorecard-measured", field: `${at}.matched`, match: t.id, message: "The matched figures cover the days both months have: as many as the shorter of the two." });
       }
     }
+    if (t.refunded !== undefined && (t.unit !== "pounds" || t.status !== "measured" || !Number.isFinite(t.refunded) || t.refunded < 0)) {
+      out.push({ rule: "scorecard-measured", field: `${at}.refunded`, match: t.id, message: "Refunds are a figure in pounds, zero or more, on a measured money tile." });
+    }
     if (tileNeedsAction(t) && t.actions.length === 0) {
       const why = tileFalling(t) ? `fell from ${t.previous} to ${t.value}` : `is weak: ${t.weak}`;
       out.push({ rule: "scorecard-no-action", field: `${at}.actions`, match: t.id, message: `"${t.label}" ${why}, and says nothing about what happens next. Add an action owned by us, together or you, drawn from this client's evidence.` });
