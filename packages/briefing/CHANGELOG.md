@@ -1,5 +1,11 @@
 # @domandigital/briefing
 
+## 0.14.0
+
+### Minor Changes
+
+- ac14d6e: A scorecard tile can be money: `unit: "pounds"`, with `refunded` shown apart and never taken off (card payments through Square).
+
 ## 0.13.0
 
 ### Minor Changes
