@@ -224,7 +224,10 @@ export type ScorecardTile = {
   matched?: { value: number; previous: number; days: number };
   /** Which way is good. Default "higher"; a position on Google is better lower. */
   better?: "higher" | "lower";
-  unit?: "count" | "percent" | "score" | "position";
+  /** "pounds" is money in pounds, pence as decimals (2193.2 is £2,193.20). */
+  unit?: "count" | "percent" | "score" | "position" | "pounds";
+  /** Money given back in the same days, in pounds: shown beside the figure and never taken off it. Pounds tiles only. */
+  refunded?: number;
   /** One plain sentence on what the number means for the client. */
   line?: string;
   /** Required while starting: what has to happen before the number shows, in the client's words. */

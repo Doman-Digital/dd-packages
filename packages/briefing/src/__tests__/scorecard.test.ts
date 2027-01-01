@@ -308,6 +308,13 @@ describe("lintScorecard", () => {
     expect(rules(card([measured({ value: 160, daysCovered: null })]))).toEqual(["scorecard-measured"]);
   });
 
+  it("holds refunds to a measured money tile, never below zero", () => {
+    const money = measured({ unit: "pounds", value: 2193.2, previous: 1511.9, refunded: 30 });
+    expect(rules(card([money]))).toEqual([]);
+    expect(rules(card([{ ...money, refunded: -1 }]))).toEqual(["scorecard-measured"]);
+    expect(rules(card([{ ...money, unit: "count" }]))).toEqual(["scorecard-measured"]);
+  });
+
   it("asks a compared tile for the days last month covers, so the missing-days guard always runs", () => {
     expect(rules(card([measured({ value: 160, previousDaysCovered: undefined })]))).toEqual(["scorecard-measured"]);
     expect(rules(card([measured({ value: 160, previous: null, previousDaysCovered: undefined })]))).toEqual([]);
