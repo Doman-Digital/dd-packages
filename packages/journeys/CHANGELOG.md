@@ -1,5 +1,11 @@
 # @domandigital/journeys
 
+## 0.2.0
+
+### Minor Changes
+
+- 6cb30de: Add an optional attribution module for approved sites with separate visitor permission. Existing statistics work as before.
+
 ## 0.1.0
 
 ### Minor Changes
