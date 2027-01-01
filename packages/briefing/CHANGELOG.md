@@ -1,5 +1,11 @@
 # @domandigital/briefing
 
+## 0.14.1
+
+### Patch Changes
+
+- 1b963a1: A change title no longer stops at a "?" inside a quotation, which left the quote unclosed.
+
 ## 0.14.0
 
 ### Minor Changes
