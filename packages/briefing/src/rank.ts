@@ -19,9 +19,20 @@ export const SECURITY_FALLBACK = {
   outcome: "We applied a security update to the software your site runs on.",
 };
 
+/** Whether every quotation mark opened in the text is closed again. */
+const quotesClosed = (text: string) =>
+  (text.match(/"/g)?.length ?? 0) % 2 === 0 && (text.match(/“/g)?.length ?? 0) === (text.match(/”/g)?.length ?? 0);
+
+/**
+ * The first sentence and the rest. A ".", "!" or "?" inside a quotation does not end it, so a quoted question never leaves
+ * a title with an unclosed quote. Where no end leaves the quotes closed (an inch mark, say), the first one counts.
+ */
 const firstSentence = (text: string) => {
-  const m = /^(.+?[.!?])(\s+|$)([\s\S]*)$/.exec(text.trim());
-  return m ? { head: m[1]!.trim(), rest: m[3]!.trim() } : { head: text.trim(), rest: "" };
+  const line = text.trim();
+  // A sentence end is looked for on the first line only.
+  const ends = [...line.split("\n")[0]!.trimEnd().matchAll(/(?<=.[.!?])(?=\s|$)/g)].map((m) => m.index);
+  const end = ends.find((i) => quotesClosed(line.slice(0, i))) ?? ends[0] ?? line.length;
+  return { head: line.slice(0, end).trim(), rest: line.slice(end).trim() };
 };
 
 /**

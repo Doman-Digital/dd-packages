@@ -44,6 +44,19 @@ describe("order and caps", () => {
   });
 });
 
+describe("a quoted question", () => {
+  const split = (line: string) => rankChanges(live(entry(1, "feat: enquiry email", line))).shown[0];
+
+  it.each([
+    ['The email gains one line: "Not real? Tell us". Pressing it keeps the count right.', 'The email gains one line: "Not real? Tell us"', "Pressing it keeps the count right."],
+    ["The email gains one line: “Not real? Tell us”. Pressing it keeps the count right.", "The email gains one line: “Not real? Tell us”", "Pressing it keeps the count right."],
+    ["Want a quicker page? It is here now.", "Want a quicker page?", "It is here now."],
+    ['A 12" sign is on your page. It is new.', 'A 12" sign is on your page', "It is new."],
+  ])("%s", (line, title, outcome) => {
+    expect(split(line)).toMatchObject({ title, outcome });
+  });
+});
+
 describe("feature image", () => {
   it("goes above the top change when it is visible and has one", () => {
     const r = rankChanges(live(entry(1, "perf: home", "Phones load your home page faster.", { body: briefingBlock(`kind: visible\n${image}`) })));
