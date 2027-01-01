@@ -24,11 +24,11 @@ const wrangler = () => ({ name: "private-review", account_id: protection.account
 const state = () => ({
   organization: { auth_domain: protection.teamDomain },
   applications: [{ id: "app", name: protection.appName, type: "self_hosted", domain: protection.hostname,
-    destinations: [{ type: "public", uri: protection.hostname }], session_duration: "24h", allowed_idps: ["pin", "cf"],
+    destinations: [{ type: "public", uri: protection.hostname }], session_duration: "24h", allowed_idps: ["pin", "google"],
     policies: [{ decision: "allow", include: [{ group: { id: protection.reviewerGroupId } }], exclude: [], require: [], session_duration: "24h" }],
   }],
   groups: [{ id: protection.reviewerGroupId, name: "Doman Digital reviewers", exclude: [], require: [], include: ["reviewer", "admin", "owner"].map(name => ({ email: { email: `${name}@domandigital.co.uk` } })) }],
-  identityProviders: [{ id: "pin", type: "onetimepin" }, { id: "cf", type: "cloudflare" }],
+  identityProviders: [{ id: "pin", type: "onetimepin" }, { id: "google", type: "google" }, { id: "cf", type: "cloudflare" }],
 });
 
 describe("protected staging boundaries", () => {
@@ -83,8 +83,16 @@ describe("protected staging boundaries", () => {
     broadGroup: (s: any): unknown => s.groups[0].include.push({ email_domain: { domain: "domandigital.co.uk" } }),
     extraEmail: (s: any): unknown => s.groups[0].include.push({ email: { email: "stranger@example.com" } }),
     wrongProvider: (s: any): unknown => s.identityProviders[0].type = "google",
+    cloudflareOffered: (s: any): unknown => s.applications[0].allowed_idps = ["pin", "cf"],
+    noPin: (s: any): unknown => s.applications[0].allowed_idps = ["google"],
+    everyLogin: (s: any): unknown => s.applications[0].allowed_idps = [],
     missingGroupRules: (s: any): unknown => delete s.groups[0].include,
   })) test(`refuses live Access drift: ${name}`, () => { const s = state(); change(s); expect(() => validateAccessState(protection, s, registry)).toThrow(); });
+
+  test("accepts the one-time PIN on its own, for an account with no Google client", () => {
+    const s = state(); s.applications[0].allowed_idps = ["pin"];
+    expect(validateAccessState(protection, s, registry)).toMatchObject({ reviewers: 3 });
+  });
 
   test("the merged canonical registry is the only source of intended reviewers", () => {
     expect(canonicalReviewers(protection, registry)).toEqual(registry.groups["Doman Digital reviewers"]);

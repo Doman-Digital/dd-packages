@@ -158,7 +158,8 @@ export function validateAccessState(protection, state, registry) {
   const expected = reviewers.map(email => ({ email: { email } }));
   if (!group || group.name !== "Doman Digital reviewers" || !empty(group.require) || !empty(group.exclude) || !Array.isArray(group.include) || !same([...group.include].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))), expected)) fail("the live reviewer group differs from the canonical named DD reviewers");
   const providers = state.identityProviders.filter(p => app.allowed_idps?.includes(p.id));
-  if (app.allowed_idps?.length !== 2 || providers.length !== 2 || !same(providers.map(p => p.type).sort(), ["cloudflare", "onetimepin"])) fail("only the existing Cloudflare and one-time PIN providers are allowed");
+  const types = providers.map(p => p.type);
+  if (providers.length !== app.allowed_idps?.length || !types.includes("onetimepin") || types.some(t => !["onetimepin", "google"].includes(t)) || new Set(types).size !== types.length) fail("only the one-time PIN and Google logins are allowed, with the PIN always present");
   return { appId: app.id, hostname, teamDomain, session: "24h", reviewers: reviewers.length };
 }
 
